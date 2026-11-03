@@ -1,0 +1,15 @@
+# Rendered pair images (~390 MB): rebuilt locally with tools/make_pairs.py, see README.
+# The pair records next to them (data/*.jsonl, splits.json, manifest.json) ARE committed.
+data/render/
+
+# Regenerable reports
+analysis/
+photo_check_report.csv
+
+# Python / OS / editor clutter
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+~$*
