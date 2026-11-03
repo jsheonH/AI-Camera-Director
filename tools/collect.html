@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A/B Collector</title>
+<!--
+  Temporary A/B collector for the pilot (until C's interface is ready).
+  Shows a session from make_sessions.py and saves answers as CSV:
+    user_id, trial, pair_id, shown_left, choice, rt_ms, timestamp
+  Open over http from the project folder:
+    uv run python -m http.server 8000
+    http://localhost:8000/tools/collect.html?session=sessions_pilot/p01.json
+  or open this file directly and pick the session file with the file picker.
+  Image paths in the session are relative to the data folder next to tools/.
+-->
+<style>
+  /* Neutral mid-grey everywhere: nothing colored next to the photos being judged. */
+  :root { --bg: #707070; --panel: #626262; --text: #f2f2f2; --muted: #d6d6d6; --line: #858585; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; gap: 16px; padding: 8px 16px; font-size: 14px; color: var(--muted); }
+  #bar { height: 3px; background: var(--panel); }
+  #bar > div { height: 100%; width: 0; background: var(--muted); }
+  #stage { flex: 1; min-height: 0; display: none; gap: 24px; padding: 12px 16px; }
+  #stage figure { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #stage img { max-width: 100%; max-height: calc(100vh - 110px); object-fit: contain; display: block; visibility: hidden; }
+  #stage.ready img { visibility: visible; }
+  footer { padding: 8px 16px; text-align: center; font-size: 14px; color: var(--muted); display: none; }
+  .screen { max-width: 640px; margin: auto; padding: 24px 16px; }
+  .screen h1 { font-size: 22px; margin: 0 0 12px; font-weight: 600; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; background: var(--panel); font: inherit; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  .err { color: #fff; background: #4a4a4a; padding: 8px 12px; border-radius: 6px; }
+  @media (max-width: 700px) { #stage { flex-direction: column; } #stage img { max-height: calc(50vh - 70px); } }
+</style>
+</head>
+<body>
+<header><span id="who"></span><span id="progress"></span></header>
+<div id="bar"><div></div></div>
+<div id="screen" class="screen">
+  <h1>A/B photo preferences</h1>
+  <p>Load a session file (for example <code>sessions_pilot/p01.json</code>).</p>
+  <p><input type="file" id="file" accept=".json,application/json"></p>
+  <p id="msg"></p>
+</div>
+<div id="stage">
+  <figure id="leftFig"><img id="left" alt="Option on the left"></figure>
+  <figure id="rightFig"><img id="right" alt="Option on the right"></figure>
+</div>
+<footer id="keys"><kbd>&larr;</kbd> left &nbsp; <kbd>&rarr;</kbd> right &nbsp; <kbd>Backspace</kbd> undo &nbsp; <kbd>D</kbd> save answers so far</footer>
+
+<script>
+(() => {
+  const FIELDS = ["user_id", "trial", "pair_id", "shown_left", "choice", "rt_ms", "timestamp"];
+  const INTRO = {
+    color: ["Part: colors",
+            "Each pair is the same photo with different colors or brightness. Pick the version you would rather keep."],
+    composition: ["Part: framing",
+                  "Each pair is the same photo cropped differently. Pick the framing you prefer."],
+  };
+  const $ = id => document.getElementById(id);
+  const stage = $("stage"), screen = $("screen"), left = $("left"), right = $("right");
+  let session = null, trials = [], responses = [], i = 0, mode = "start", shownAt = 0, lastInput = 0, ready = false;
+
+  const imgUrl = p => `../${session.image_root}/${p}`;
+  const storageKey = () => `abcollect:${session.user_id}:${(session.pool_sha1 || {}).color || ""}`;
+  function save() { try { localStorage.setItem(storageKey(), JSON.stringify(responses)); } catch (e) {} }
+  function loadSaved() { try { return JSON.parse(localStorage.getItem(storageKey()) || "null"); } catch (e) { return null; } }
+
+  function showScreen(html) {
+    mode = mode === "trial" ? "screen" : mode;
+    stage.style.display = "none"; $("keys").style.display = "none";
+    screen.style.display = "block"; screen.innerHTML = html;
+  }
+  function updateHeader() {
+    $("who").textContent = session ? `Participant ${session.user_id}` : "";
+    const n = trials.length;
+    $("progress").textContent = n ? `${Math.min(i + 1, n)} / ${n}` : "";
+    $("bar").firstElementChild.style.width = n ? `${(100 * i) / n}%` : "0";
+  }
+
+  function start(sess) {
+    if (!sess || !Array.isArray(sess.blocks)) { $("msg").innerHTML = '<span class="err">Not a session file.</span>'; return; }
+    session = sess;
+    trials = sess.blocks.flatMap(b => b.trials);
+    const saved = loadSaved();
+    responses = [];
+    if (saved && saved.length >= trials.length) {
+      responses = saved;  // already finished: go straight to the download screen, never overwrite
+    } else if (saved && saved.length &&
+               confirm(`Resume participant ${sess.user_id}? ${saved.length} of ${trials.length} already answered.`)) {
+      responses = saved;
+    }
+    i = responses.length;
+    next(true);
+  }
+
+  function isBlockStart(k) { return k === 0 || trials[k].task !== trials[k - 1].task; }
+
+  function next(allowIntro) {
+    updateHeader();
+    if (i >= trials.length) return finish();
+    if (allowIntro && isBlockStart(i)) {
+      const [title, text] = INTRO[trials[i].task] || [trials[i].task, ""];
+      const part = session.blocks.findIndex(b => b.task === trials[i].task) + 1;
+      mode = "intro";
+      showScreen(`<h1>${title} (${part} of ${session.blocks.length})</h1><p>${text}</p>
+        <p>There are no right answers; go with your first impression.</p>
+        <p><kbd>&larr;</kbd> choose left &nbsp; <kbd>&rarr;</kbd> choose right &nbsp; <kbd>Backspace</kbd> undo a slip</p>
+        <p><button id="go">Start (Space)</button></p>`);
+      $("go").onclick = () => { mode = "trial"; showTrial(); };
+      return;
+    }
+    mode = "trial";
+    showTrial();
+  }
+
+  function showTrial() {
+    const t = trials[i];
+    ready = false;
+    stage.classList.remove("ready");
+    screen.style.display = "none"; stage.style.display = "flex"; $("keys").style.display = "block";
+    updateHeader();
+    let pending = 2;
+    const done = () => { if (--pending === 0 && trials[i] === t) { ready = true; stage.classList.add("ready"); shownAt = performance.now(); } };
+    for (const [img, path] of [[left, t.left], [right, t.right]]) {
+      img.onload = done;
+      img.onerror = () => showScreen(`<p class="err">Could not load image <code>${imgUrl(path)}</code>.
+        Serve the project folder over http (see the comment at the top of collect.html).</p>`);
+      img.src = imgUrl(path);
+    }
+    for (const k of [i + 1, i + 2]) if (trials[k]) for (const p of [trials[k].left, trials[k].right]) new Image().src = imgUrl(p);
+  }
+
+  function choose(side) {
+    if (mode !== "trial" || !ready) return;
+    const now = performance.now();
+    if (now - lastInput < 250) return;  // ignore key repeat / double clicks
+    lastInput = now;
+    const t = trials[i];
+    const other = t.shown_left === "a" ? "b" : "a";
+    responses.push({ user_id: session.user_id, trial: t.trial, pair_id: t.pair_id, shown_left: t.shown_left,
+                     choice: side === "left" ? t.shown_left : other, rt_ms: Math.round(now - shownAt),
+                     timestamp: new Date().toISOString() });
+    save();
+    i++;
+    next(true);
+  }
+
+  function undo() {
+    if (!responses.length || (mode !== "trial" && mode !== "intro" && mode !== "done")) return;
+    responses.pop();
+    save();
+    i = responses.length;
+    next(false);
+  }
+
+  function csv() {
+    const esc = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    return [FIELDS.join(","), ...responses.map(r => FIELDS.map(f => esc(r[f])).join(","))].join("\n") + "\n";
+  }
+  function download() {
+    if (!session) return;
+    const url = URL.createObjectURL(new Blob([csv()], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `responses_${session.user_id}.csv` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function finish() {
+    mode = "done";
+    updateHeader();
+    showScreen(`<h1>Done, thank you!</h1><p>${responses.length} answers recorded.</p>
+      <p><button id="dl">Download responses_${session.user_id}.csv</button></p>
+      <p>Send that file to the study team. Your answers also stay saved in this browser.</p>`);
+    $("dl").onclick = download;
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); choose("left"); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); choose("right"); }
+    else if (e.key === "Backspace") { e.preventDefault(); undo(); }
+    else if ((e.key === " " || e.key === "Enter") && mode === "intro") { e.preventDefault(); mode = "trial"; showTrial(); }
+    else if (e.key === "d" || e.key === "D") download();
+  });
+  $("leftFig").onclick = () => choose("left");
+  $("rightFig").onclick = () => choose("right");
+  $("file").onchange = e => {
+    const f = e.target.files[0];
+    if (f) f.text().then(t => start(JSON.parse(t))).catch(() => { $("msg").innerHTML = '<span class="err">Could not read that file.</span>'; });
+  };
+  const param = new URLSearchParams(location.search).get("session");
+  if (param) fetch(`../${param}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+    .catch(err => { $("msg").innerHTML = `<span class="err">Could not load ../${param} (${err.message}).</span>`; });
+
+  // for debugging from the console
+  window.__collector = { csv, load: start, get responses() { return responses; }, get index() { return i; }, get mode() { return mode; } };
+})();
+</script>
+</body>
+</html>
