@@ -4,15 +4,14 @@ from services.preference_service import ordered_pair, pending_pairs
 
 
 def render(storage,user,ranker):
-    st.subheader('Find your photographic taste')
-    st.write('Choose the version you prefer. Composition and color are learned separately.')
+    st.subheader('Show us what catches your eye')
+    st.write('Pick the photo you prefer. We’ll learn your framing and color taste separately.')
     if any(p.pair_id.startswith('demo-') for p in storage.pairs()):
-        st.info('Synthetic practice set: 12 pairs per task. These illustrations test the interface, not model quality.')
-    task=st.radio('Preference track',['composition','color'],horizontal=True,
-                  format_func=lambda s:s.title(),key='preference_task')
-    choices=storage.choices(user,task); total=len(storage.pairs(task,'train'))
-    completed=len(choices); decisive=sum(c['winner'] is not None for c in choices)
-    st.progress(completed/max(total,1),text=f'{completed} / {total} answered · {decisive} choices · {completed-decisive} skipped')
+        st.info('You’re viewing practice images. Your choices still let you try the full experience.')
+    task=st.radio('What would you like to tune?',['composition','color'],horizontal=True,
+                  format_func=lambda s:'Framing' if s=='composition' else 'Color',key='preference_task')
+    choices=storage.choices(user,task)
+    decisive=sum(c['winner'] is not None for c in choices)
     pending=pending_pairs(storage,user,task)
     if pending:
         pair=pending[0]; left,right=ordered_pair(user,pair)
@@ -25,33 +24,30 @@ def render(storage,user,ranker):
         for col,cid,label in zip(cols,(left,right),('A','B')):
             with col:
                 st.image(storage.candidate(cid).image_path,width='stretch')
-                if st.button(f'Prefer {label}',key=f'choose-{label}',type='primary',width='stretch'):
+                if st.button('I prefer this',key=f'choose-{label}',type='primary',width='stretch'):
                     storage.record_choice(user,pair,left,right,cid,response_time())
                     del st.session_state[timer_key]
                     st.rerun()
-        if st.button('Skip this pair',width='stretch'):
+        if st.button('Neither / skip',width='stretch'):
             storage.record_choice(user,pair,left,right,None,response_time())
             del st.session_state[timer_key]
             st.rerun()
-        st.caption('Same source image in both options. Left/right order is randomized per profile and pair.')
+        st.caption('Both options come from the same photo, so you can focus on the difference.')
     else:
-        st.success('This track is complete. Fit your profile below, then try the other track or upload a photo.')
+        st.success('You’ve viewed every option in this set.')
     st.divider()
-    st.caption(f'Active engine: {ranker.label}')
-    if getattr(ranker,'kind',None)=='mock':
-        st.caption('Mock fitting needs 4 non-skipped choices to exercise the pipeline. This is not a research sample-size requirement.')
-    else:
-        st.caption('Part B activates personalization after 6 non-skipped choices; fewer choices use its generic prior.')
-    if st.button('Fit / update this preference profile',type='primary',disabled=decisive==0):
+    ready=decisive>=6
+    if not ready:
+        st.caption('Choose at least six options to create your personal style.')
+    if st.button('Save my taste',type='primary',disabled=not ready):
         try:
-            with st.spinner('Saving preference profile…'):
+            with st.spinner('Learning your taste…'):
                 model=ranker.train_model(user,task)
-            st.success(f"Saved {model['version']} from {model['choice_count']} choices.")
+            st.success('Your preferences are ready. You can tune the other category or try a photo.')
         except Exception as error:
-            st.error(str(error))
+            st.error(f'We could not save your preferences: {error}')
     try: model=ranker.load_model(user,task)
     except Exception as error: st.warning(str(error)); model=None
     if model:
-        st.caption(f"Saved model: {model['version']} · {model['choice_count']} choices at fit time")
         if model['choice_count']!=decisive:
-            st.warning('New choices are not included yet. Update your preference profile to use them.')
+            st.info('You made new choices. Save your taste again to include them.')
