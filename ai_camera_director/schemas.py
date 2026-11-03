@@ -1,4 +1,5 @@
 """Shared C/A/B contracts. Images are RGB uint8; boxes are pixel xyxy, right/bottom exclusive."""
+from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Literal
 

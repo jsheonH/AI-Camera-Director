@@ -10,6 +10,7 @@ from candidates.images import image_id,load_upload
 from candidates.crops import generate_crop_candidates
 from candidates.colors import generate_color_candidates
 from adapters.ranking_adapter import MockRankingAdapter
+from adapters.candidate_adapter import BuiltInCandidateAdapter
 from services.preference_service import ordered_pair
 from services.recommendation_service import run_personalization
 from schemas import Pair
@@ -103,7 +104,11 @@ def test_no_model_fallback(store):
 
 def test_end_to_end_and_evaluation_separation(store):
     fit(store,'alice','composition'); fit(store,'alice','color')
-    im,b=scene(3); result=run_personalization(store,'alice',im,b)
+    im,b=scene(3); result=run_personalization(
+        store,'alice',im,b,
+        ranker=MockRankingAdapter(store),
+        candidate_adapter=BuiltInCandidateAdapter(),
+    )
     assert all(not t['fallback'] for t in result.tasks.values())
     assert all(Path(t['personalized']['image_path']).is_file() for t in result.tasks.values())
     before=len(store.choices('alice'))

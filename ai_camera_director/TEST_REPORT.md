@@ -1,11 +1,10 @@
 # Verification
 
-Verified on 2026-10-30 using the versions in requirements-lock.txt.
+Verified on 2026-11-03 with Python 3.9 and the versions in `requirements-lock.txt`.
 
-- Full pipeline and Streamlit UI suite: 14 passed in 26.38 seconds.
-- Additional real uploader input / invalid upload / fallback interaction test: 1 passed in 3.18 seconds.
-- Total: 15 test cases passed; final runtime source unchanged between these runs.
-- Browser visual check: local preference page renders correctly; header spacing corrected.
-- Local server: http://127.0.0.1:8501 .
+- Result: **17 passed, 1 skipped** in 19.84 seconds.
+- The skipped case is the real file-uploader UI driver because Streamlit 1.50's `AppTest` does not expose `file_uploader`; image bytes, EXIF correction, invalid uploads, and size validation are covered directly.
+- The full AppTest path passed: choices for both tasks, Part B fitting, Part A candidate generation, personalized results, blind evaluation, and user isolation.
+- Part A adapter/session import and Part B feature/model round-trip have dedicated integration tests.
 
-These checks verify integration behavior, not personalized model accuracy or photographic quality.
+These checks validate software integration, not preference-model accuracy or photographic quality.

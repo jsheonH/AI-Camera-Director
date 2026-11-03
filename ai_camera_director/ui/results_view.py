@@ -47,6 +47,7 @@ def render(storage,user):
         with st.expander('Run details & candidate scores'):
             st.write(f"Candidates: {item['candidate_count']} · Model: {item['model_version'] or 'none'}")
             st.caption(item['baseline_label'])
+            st.caption(item.get('candidate_label','Candidate generator unavailable'))
             if item['scores']: st.dataframe(item['scores'],hide_index=True,width='stretch')
             st.json(item['personalized']['params'])
     st.download_button('Download result metadata',json.dumps(result,indent=2),

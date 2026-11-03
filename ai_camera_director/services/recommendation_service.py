@@ -3,21 +3,20 @@ from pathlib import Path
 import time
 import uuid
 from candidates.images import image_id, save_image
-from candidates.crops import generate_crop_candidates
-from candidates.colors import generate_color_candidates
 from schemas import ResultBundle
-from adapters import get_ranking_adapter, get_baseline_adapter
+from adapters import get_ranking_adapter, get_baseline_adapter, get_candidate_adapter
 
 
-def run_personalization(storage,user,image,bbox,ranker=None,baseline=None):
+def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None):
     start=time.perf_counter(); sid=image_id(image)
     rid=uuid.uuid4().hex
     output=storage.root/'results'/rid
     original=save_image(image,output/'original.png')
     ranker=ranker or get_ranking_adapter(storage)
     baseline=baseline or get_baseline_adapter()
-    crops=generate_crop_candidates(image,sid,bbox,output/'composition')
-    colors=generate_color_candidates(image,sid,output/'color')
+    candidate_adapter=candidate_adapter or get_candidate_adapter()
+    crops=candidate_adapter.composition(image,sid,bbox,output/'composition')
+    colors=candidate_adapter.color(image,sid,output/'color')
     candidates={'composition':crops,'color':colors}
     baselines={'composition':baseline.composition_baseline(crops),
                'color':baseline.color_baseline(image,sid,output/'color')}
@@ -28,6 +27,10 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None):
             model=ranker.load_model(user,task)
             if not model:
                 fallback=True; reason='No saved model. Baseline shown until preferences are fitted.'
+            elif model.get('is_personalized') is False:
+                fallback=True
+                reason=(f"Part B needs {model.get('min_pairs', 6)} decisive choices; "
+                        f"the generic baseline remains active.")
             elif len(pool)<2:
                 fallback=True; reason='Only one feasible candidate; keep the original framing.'
             else:
@@ -46,6 +49,7 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None):
                      'model_version':model.get('version') if model else None,
                      'model_kind':model.get('kind') if model else None,
                      'baseline_label':baseline.label,
+                     'candidate_label':candidate_adapter.label,
                      'scores':[asdict(s) for s in scores]}
     result=ResultBundle(rid,user,sid,original,tasks,round((time.perf_counter()-start)*1000,1))
     storage.save_result(result)

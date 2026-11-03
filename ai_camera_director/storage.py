@@ -21,7 +21,8 @@ class Storage:
             CREATE TABLE IF NOT EXISTS candidates(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS pairs(id TEXT PRIMARY KEY, task TEXT, split TEXT, payload TEXT);
             CREATE TABLE IF NOT EXISTS choices(user_id TEXT, pair_id TEXT, winner TEXT,
-                left_id TEXT, right_id TEXT, timestamp TEXT, PRIMARY KEY(user_id,pair_id));
+                left_id TEXT, right_id TEXT, timestamp TEXT, rt_ms INTEGER,
+                PRIMARY KEY(user_id,pair_id));
             CREATE TABLE IF NOT EXISTS models(user_id TEXT, task TEXT, payload TEXT,
                 PRIMARY KEY(user_id,task));
             CREATE TABLE IF NOT EXISTS results(id TEXT PRIMARY KEY,user_id TEXT,payload TEXT);
@@ -29,6 +30,9 @@ class Storage:
                 winner TEXT,left_method TEXT,right_method TEXT,timestamp TEXT,
                 PRIMARY KEY(user_id,result_id,task));
             ''')
+            columns = {row[1] for row in c.execute('PRAGMA table_info(choices)')}
+            if 'rt_ms' not in columns:
+                c.execute('ALTER TABLE choices ADD COLUMN rt_ms INTEGER')
 
     def connect(self):
         conn = sqlite3.connect(self.db, timeout=20)
@@ -74,15 +78,18 @@ class Storage:
     def choices(self, user, task=None, split='train'):
         with self.connect() as c:
             rows = c.execute('''SELECT choices.*,pairs.task,pairs.split FROM choices
-                JOIN pairs ON choices.pair_id=pairs.id WHERE user_id=?''', (user,)).fetchall()
+                JOIN pairs ON choices.pair_id=pairs.id WHERE user_id=?
+                ORDER BY choices.timestamp''', (user,)).fetchall()
         return [dict(r) for r in rows if (task is None or r['task'] == task) and r['split'] == split]
 
-    def record_choice(self, user, pair, left, right, winner):
+    def record_choice(self, user, pair, left, right, winner, rt_ms=None):
         if {left,right} != {pair.candidate_a,pair.candidate_b} or winner not in (left,right,None):
             raise ValueError('Invalid displayed candidates or winner')
         with self.connect() as c:
-            c.execute('INSERT OR REPLACE INTO choices VALUES (?,?,?,?,?,?)',
-                      (user,pair.pair_id,winner,left,right,now()))
+            c.execute('''INSERT OR REPLACE INTO choices
+                (user_id,pair_id,winner,left_id,right_id,timestamp,rt_ms)
+                VALUES (?,?,?,?,?,?,?)''',
+                      (user,pair.pair_id,winner,left,right,now(),rt_ms))
 
     def save_model(self, user, task, model):
         with self.connect() as c:

@@ -1,4 +1,5 @@
 import streamlit as st
+import time
 from services.preference_service import ordered_pair, pending_pairs
 
 
@@ -15,15 +16,23 @@ def render(storage,user,ranker):
     pending=pending_pairs(storage,user,task)
     if pending:
         pair=pending[0]; left,right=ordered_pair(user,pair)
+        timer_key=f'pair-start:{user}:{pair.pair_id}'
+        if timer_key not in st.session_state:
+            st.session_state[timer_key]=time.perf_counter()
+        def response_time():
+            return max(0,round((time.perf_counter()-st.session_state[timer_key])*1000))
         cols=st.columns(2)
         for col,cid,label in zip(cols,(left,right),('A','B')):
             with col:
                 st.image(storage.candidate(cid).image_path,width='stretch')
                 if st.button(f'Prefer {label}',key=f'choose-{label}',type='primary',width='stretch'):
-                    storage.record_choice(user,pair,left,right,cid)
+                    storage.record_choice(user,pair,left,right,cid,response_time())
+                    del st.session_state[timer_key]
                     st.rerun()
         if st.button('Skip this pair',width='stretch'):
-            storage.record_choice(user,pair,left,right,None); st.rerun()
+            storage.record_choice(user,pair,left,right,None,response_time())
+            del st.session_state[timer_key]
+            st.rerun()
         st.caption('Same source image in both options. Left/right order is randomized per profile and pair.')
     else:
         st.success('This track is complete. Fit your profile below, then try the other track or upload a photo.')
@@ -31,6 +40,8 @@ def render(storage,user,ranker):
     st.caption(f'Active engine: {ranker.label}')
     if getattr(ranker,'kind',None)=='mock':
         st.caption('Mock fitting needs 4 non-skipped choices to exercise the pipeline. This is not a research sample-size requirement.')
+    else:
+        st.caption('Part B activates personalization after 6 non-skipped choices; fewer choices use its generic prior.')
     if st.button('Fit / update this preference profile',type='primary',disabled=decisive==0):
         try:
             with st.spinner('Saving preference profile…'):

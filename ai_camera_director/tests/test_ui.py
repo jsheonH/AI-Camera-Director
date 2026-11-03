@@ -1,16 +1,17 @@
 from pathlib import Path
+import pytest
 from streamlit.testing.v1 import AppTest
 
 APP=Path(__file__).resolve().parents[1]/'app.py'
 
 
-def test_ui_full_mock_flow(tmp_path,monkeypatch):
+def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'ui'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
     assert not at.exception
     for task in ('composition','color'):
         at.radio(key='preference_task').set_value(task).run()
-        for _ in range(4):
+        for _ in range(6):
             at.button(key='choose-A').click().run()
             assert not at.exception
         next(b for b in at.button if b.label=='Fit / update this preference profile').click().run()
@@ -39,6 +40,8 @@ def test_real_upload_input_and_fallback(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'uploads'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
     at.radio(key='workspace').set_value('2 · Upload').run()
+    if not hasattr(at, 'file_uploader'):
+        pytest.skip('Streamlit 1.50 AppTest cannot drive file uploaders')
     at.file_uploader(key='photo_upload').upload('bad.png',b'bad','image/png').run()
     assert not at.exception and at.error
     output=BytesIO(); Image.new('RGB',(640,480),(110,160,90)).save(output,format='PNG')
