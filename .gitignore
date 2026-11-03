@@ -1,6 +1,11 @@
 # Rendered pair images (~390 MB): rebuilt locally with tools/make_pairs.py, see README.
 # The pair records next to them (data/*.jsonl, splits.json, manifest.json) ARE committed.
 data/render/
+# Runtime data left by the pre-integration Part C layout. Keep it local.
+data/demo/
+data/director.sqlite3
+data/models/
+data/results/
 
 # Regenerable reports
 analysis/
