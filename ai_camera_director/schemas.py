@@ -30,6 +30,16 @@ class CandidateScore:
     model_version: str
 
 @dataclass
+class CompositionGuidance:
+    horizontal: str | None
+    vertical: str | None
+    scale: str | None
+    summary: str
+    severity: float
+    current_bbox: list[float]
+    target_bbox: list[float]
+
+@dataclass
 class ResultBundle:
     result_id: str
     user_id: str
