@@ -40,6 +40,12 @@ class CompositionGuidance:
     target_bbox: list[float]
 
 @dataclass
+class SubjectDetection:
+    bbox: list[float]
+    confidence: float
+    method: str
+
+@dataclass
 class ResultBundle:
     result_id: str
     user_id: str

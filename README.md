@@ -13,7 +13,7 @@ cd ai_camera_director
 ./run.command
 ```
 
-Then open <http://127.0.0.1:8501>. Choose at least six non-skipped pairs for each track, fit both profiles, and upload a photo.
+Then open <http://127.0.0.1:8501>. Choose at least six non-skipped pairs for each track, fit both profiles, and upload or capture a photo. The app finds the main subject automatically before generating candidates.
 
 The repository omits Part A's generated `data/render/` directory because it is roughly 390 MB. To use the frozen pilot session instead of the included synthetic practice set, rebuild it once:
 

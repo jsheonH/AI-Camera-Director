@@ -5,25 +5,39 @@ import streamlit as st
 from candidates.images import load_upload,image_id
 from demo_data import scene
 from services.recommendation_service import run_personalization
+from services.subject_detection_service import detect_subject
+
+
+@st.cache_data(show_spinner=False,max_entries=8)
+def _prepare_photo(raw):
+    image=load_upload(raw)
+    return image,detect_subject(image)
 
 
 def render(storage,user,ranker,baseline):
     st.subheader('Try it on your photo')
-    st.write('Upload a photo, show us the main subject, and we’ll create a version shaped by your taste.')
-    uploaded=st.file_uploader('JPEG, PNG or WebP · up to 20 MB',type=['jpg','jpeg','png','webp'],key='photo_upload')
+    st.write('Add a photo and we’ll find the main subject, then create a version shaped by your taste.')
+    source=st.radio('Photo source',['Upload a photo','Use camera'],horizontal=True,key='photo_source')
+    uploaded=None
+    if source=='Upload a photo':
+        uploaded=st.file_uploader('JPEG, PNG or WebP · up to 20 MB',type=['jpg','jpeg','png','webp'],key='photo_upload')
+    else:
+        uploaded=st.camera_input('Take a photo',key='camera_photo')
     use_sample=st.checkbox('Use a synthetic demo image instead',value=False,key='use_sample')
     if use_sample:
         image,default_box=scene(3)
         st.caption('This sample image lets you try the experience without uploading a photo.')
     elif uploaded:
-        try: image=load_upload(uploaded.getvalue())
+        try:
+            with st.spinner('Finding the main subject…'):
+                image,detection=_prepare_photo(uploaded.getvalue())
         except ValueError as error: st.error(str(error)); return
-        w,h=image.size; default_box=[w*.35,h*.2,w*.65,h*.85]
+        default_box=detection.bbox
     else:
-        st.info('Choose a photo above, or use the sample image to continue.')
+        st.info('Add a photo above, or use the sample image to continue.')
         return
     sid=image_id(image); w,h=image.size
-    st.write('**Where is the main subject?** Adjust the sliders until the box contains the whole subject.')
+    st.write('**We found the main subject.** Fine-tune the box if anything was missed.')
     a,b=st.columns(2)
     with a:
         x=st.slider('Subject horizontal range (%)',0,100,

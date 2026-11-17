@@ -5,6 +5,15 @@ from streamlit.testing.v1 import AppTest
 APP=Path(__file__).resolve().parents[1]/'app.py'
 
 
+def test_camera_input_mode_renders(tmp_path,monkeypatch):
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'camera'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    at.radio(key='workspace').set_value('Try a photo').run()
+    at.radio(key='photo_source').set_value('Use camera').run()
+    assert not at.exception
+    assert any(item.label=='Take a photo' for item in at.get('camera_input'))
+
+
 def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'ui'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
