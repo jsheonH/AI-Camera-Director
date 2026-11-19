@@ -5,7 +5,7 @@ from io import StringIO
 import numpy as np
 from PIL import Image
 
-from adapters.part_a_adapter import PartACandidateAdapter
+from adapters.part_a_adapter import MAX_ADDED_CLIP, PartACandidateAdapter
 from adapters.part_b_adapter import PartBRankingAdapter
 from demo_data import scene, seed_demo
 from part_a_import import import_part_a_session, part_a_response_csv
@@ -34,7 +34,9 @@ def test_part_a_generators_feed_part_b(tmp_path):
     crops = adapter.composition(image, "scene", box, tmp_path / "crops")
     colors = adapter.color(image, "scene", tmp_path / "colors")
     assert len(crops) >= 2
-    assert len(colors) == 23
+    # neutral + 22 single-setting grades, minus any that clip (the bright sky drops exposure +2)
+    assert 2 <= len(colors) <= 23 and any(item.params["name"] == "neutral" for item in colors)
+    assert all(item.params["clip_added"] <= MAX_ADDED_CLIP for item in colors)
     assert all(item.params["generator_version"].startswith("part-a-") for item in crops + colors)
     store = Storage(tmp_path / "store")
     seed_demo(store)
@@ -46,6 +48,15 @@ def test_part_a_generators_feed_part_b(tmp_path):
         assert model["is_personalized"]
         pool = crops if task == "composition" else colors
         assert len(PartBRankingAdapter(store).score_candidates(model, pool)) == len(pool)
+
+
+def test_part_a_color_candidates_skip_clipping_edits(tmp_path):
+    # A bright photo: +0.7 EV would blow out most of it, so it must not become a candidate.
+    image = Image.new("RGB", (120, 90), (225, 225, 220))
+    colors = PartACandidateAdapter().color(image, "bright", tmp_path / "colors")
+    names = {item.params["name"] for item in colors}
+    assert "neutral" in names and "exposure_+2" not in names
+    assert all(item.params["clip_added"] <= MAX_ADDED_CLIP for item in colors)
 
 
 def test_part_a_session_import_and_response_export(tmp_path):

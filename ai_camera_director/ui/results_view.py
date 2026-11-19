@@ -14,7 +14,15 @@ def render(storage,user):
     st.caption('Framing changes the crop only. Color keeps the original framing.')
     mode=st.radio('View',['Recommendations','Quick comparison'],horizontal=True,key='result_mode')
     if item['fallback']:
-        st.info('Your personal recommendation is not ready yet, so we’re showing the standard recommendation. Save at least six choices for this category and try again.')
+        # Results are a snapshot: a taste saved after "Generate" only shows up after generating again.
+        try: current=storage.load_model(user,task)
+        except Exception: current=None
+        if current and current.get('is_personalized') and current.get('version')!=item.get('model_version'):
+            st.info('You saved your taste for this category after these results were made. '
+                    'Go to “Try a photo” and generate your results again to see your personal version.')
+        else:
+            st.info('Your personal recommendation is not ready yet, so we’re showing the standard recommendation. '
+                    f'Reason: {item.get("fallback_reason") or "unknown"}')
     if mode=='Quick comparison':
         st.caption('Choose the version you like without seeing which method created it.')
         if item['fallback']:
@@ -35,8 +43,10 @@ def render(storage,user):
         labels=['Original','Standard recommendation','For you']
         if item['fallback']: labels[2]='Standard recommendation'
         paths=[result['original_path'],item['baseline']['image_path'],item['personalized']['image_path']]
-        for col,label,path in zip(st.columns(3),labels,paths):
+        # Keys use the column slot, not the label: on fallback two columns share a label.
+        slots=['original','baseline','personalized']
+        for col,slot,label,path in zip(st.columns(3),slots,labels,paths):
             with col:
                 st.markdown(f'**{label}**'); st.image(path,width='stretch')
                 st.download_button('Download PNG',Path(path).read_bytes(),
-                                   file_name=f'{task}-{label.lower().split()[0]}.png',mime='image/png',key=f'download-{label}')
+                                   file_name=f'{task}-{slot}.png',mime='image/png',key=f'download-{task}-{slot}')

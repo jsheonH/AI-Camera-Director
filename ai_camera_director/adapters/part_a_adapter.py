@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -21,6 +22,18 @@ if str(TOOLS) not in sys.path:
 from check_photos import srgb_to_linear  # noqa: E402
 from composition import TEMPLATES, candidate_rect, crop_params  # noqa: E402
 from make_pairs import COLOR_PARAMS, NEUTRAL_PARAMS, apply_grade  # noqa: E402
+
+
+def _pool_clip_limit(default=0.05):
+    """The --max-added-clip the frozen pool was built with, so uploads follow the same rule."""
+    try:
+        manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text())
+        return float(manifest["settings"]["max_added_clip"])
+    except (OSError, KeyError, TypeError, ValueError):
+        return default
+
+
+MAX_ADDED_CLIP = _pool_clip_limit()
 
 
 class PartACandidateAdapter:
@@ -100,6 +113,8 @@ class PartACandidateAdapter:
                 rendered, clip_fraction, clip_added = apply_grade(
                     base_float, params, at_bound
                 )
+                if clip_added > MAX_ADDED_CLIP:
+                    continue  # blows out or crushes too much of this photo; never recommend it
             token = hashlib.sha256(f"{source_id}:{name}".encode()).hexdigest()[:12]
             candidate_id = f"part-a-color-{token}"
             candidates.append(
