@@ -15,7 +15,7 @@ photos/licenses.csv       filename, license, source URL, author for every photo
 boxes.csv                 subject box per photo (head box in portrait/, whole subject elsewhere)
 data/                     the frozen A/B pair pool
   pairs_color.jsonl         1,439 color pairs        (committed)
-  pairs_composition.jsonl   360 framing pairs        (committed)
+  pairs_composition.jsonl   335 framing pairs        (committed)
   splits.json               photo -> train / test    (committed; 36 train / 15 test)
   manifest.json             settings, counts, skipped pairs and why (committed)
   render/                   the pair images, ~390 MB (NOT committed: rebuild, see below)

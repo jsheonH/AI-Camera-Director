@@ -18,10 +18,15 @@ Then open <http://127.0.0.1:8501>. Choose at least six non-skipped pairs for eac
 The repository omits Part A's generated `data/render/` directory because it is roughly 390 MB. To use the frozen pilot session instead of the included synthetic practice set, rebuild it once:
 
 ```sh
-python3 -m venv ai_camera_director/.venv
-ai_camera_director/.venv/bin/python -m pip install -r ai_camera_director/requirements.txt
-ai_camera_director/.venv/bin/python tools/make_pairs.py photos/ --boxes boxes.csv --max-added-clip 0.05 --force
+uv run tools/make_pairs.py photos/ --boxes boxes.csv --max-added-clip 0.05 --force
+git status data/
 ```
+
+`uv run` uses the exact numpy and Pillow versions the pool was built with, so `git status data/`
+should show no changes (see [PAIR_GENERATION.md](PAIR_GENERATION.md)). Running `make_pairs.py`
+with the app's venv instead also works for the demo: it gives the same pairs, but a few images
+differ by a few pixel levels and one `de00` value by 0.001, so `git status` will not be clean.
+Don't commit those changes.
 
 The app detects those rendered files automatically on its next clean data directory. See [ai_camera_director/README.md](ai_camera_director/README.md) for operation and [ai_camera_director/INTEGRATION.md](ai_camera_director/INTEGRATION.md) for contracts.
 

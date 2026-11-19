@@ -1,7 +1,7 @@
 {
  "settings": {
   "data": "data",
-  "out": "sessions_pilot2",
+  "out": "sessions_pilot",
   "n_users": 2,
   "prefix": "p",
   "n_dense": 0,
@@ -14,7 +14,7 @@
  },
  "pool_sha1": {
   "color": "5c3e506f4a514b4863e03807c0983c3387743138",
-  "composition": "73f3e0ee7b8f7df4bdaa594a1e72a0ee260a6c56"
+  "composition": "a752625b643bd501efa66876d30cc35cbce05ddc"
  },
  "per_photo_cap": {
   "color": {
@@ -40,21 +40,21 @@
    "col__portrait_niklas-konig-akh4zk1pHa8-unsplash__tint_+0v-2"
   ],
   "composition": [
-   "comp__portrait_konrad-nowacki-gB_rLvC70M4-unsplash__shift_x_-0.1v0.1",
-   "comp__portrait_niklas-konig-akh4zk1pHa8-unsplash__shift_x_-0.1v0",
-   "comp__portrait_john-rodriguez-dzMc7xHIgcY-unsplash__shift_x_0v0.1",
    "comp__portrait_artyom-lv-irvFQAcc7es-unsplash__shift_x_-0.1v0.1",
+   "comp__portrait_niklas-konig-akh4zk1pHa8-unsplash__shift_x_-0.1v0",
+   "comp__object_rafael-peier-_03pu4Ejg5U-unsplash__shift_x_0v0.1",
+   "comp__portrait_christian-agbede-kXbrcAoiBIw-unsplash__shift_x_-0.1v0.1",
    "comp__portrait_alina-chernovolova-43CXmTRRKOw-unsplash__shift_y_-0.07v0.07",
-   "comp__portrait_christian-agbede-kXbrcAoiBIw-unsplash__shift_y_0v0.07",
-   "comp__portrait_jimmy-chang-Crwm9q2lHus-unsplash__shift_y_-0.07v0",
+   "comp__travel_rafael-peier-ArvaIHNrTfo-unsplash__shift_y_-0.07v0",
+   "comp__travel_godspower-abdulahi-frgc47WGpZ0-unsplash__shift_y_0v0.07",
    "comp__travel_anastase-maragos-8VhiDPkIVm0-unsplash__zoom_1v0.7",
    "comp__portrait_ari-shojaei-jz7iKrI_BxI-unsplash__zoom_1v0.85",
-   "comp__travel_fatih-beki-xP8aqT29EC4-unsplash__zoom_0.85v0.7"
+   "comp__portrait_praveen-maleesha-YY33ZgPKl3o-unsplash__zoom_0.85v0.7"
   ]
  },
  "train_pairs_used": {
   "color": "70/1002",
-  "composition": "64/233"
+  "composition": "65/209"
  },
  "users": [
   {
@@ -67,7 +67,7 @@
    "color_max_per_photo": 2,
    "composition_pairs": 40,
    "composition_repeats": 2,
-   "composition_photos": 33,
+   "composition_photos": 31,
    "composition_max_per_photo": 2
   },
   {
@@ -76,7 +76,7 @@
    "first_task": "composition",
    "composition_pairs": 40,
    "composition_repeats": 2,
-   "composition_photos": 33,
+   "composition_photos": 31,
    "composition_max_per_photo": 2,
    "color_pairs": 40,
    "color_repeats": 2,

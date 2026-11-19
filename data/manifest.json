@@ -2091,13 +2091,13 @@
    ]
   },
   "composition": {
-   "n_pairs": 360,
+   "n_pairs": 335,
    "pairs_per_factor": {
-    "zoom": 126,
-    "shift_x": 110,
-    "shift_y": 124
+    "zoom": 119,
+    "shift_x": 100,
+    "shift_y": 116
    },
-   "n_skipped": 99,
+   "n_skipped": 124,
    "skipped": [
     {
      "task": "composition",
@@ -2348,8 +2348,14 @@
     {
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
+     "template_id": "zoom_1v0.85",
+     "reason": "crop infeasible at level(s) [0.85] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "zoom_0.85v0.7",
-     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [0.85, 0.7] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2385,19 +2391,55 @@
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "shift_y_0v0.07",
-     "reason": "crop infeasible at level(s) [0.0] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [0.0, 0.07] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "shift_y_-0.07v0.07",
-     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.07, 0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.0, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
      "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
      "template_id": "shift_y_-0.07v0",
-     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.07, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_y_0v0.07",
+     "reason": "crop infeasible at level(s) [0.0] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2440,6 +2482,18 @@
      "photo_id": "portrait_grace-anne-bobadilla-dV-hZYjnmtk-unsplash",
      "template_id": "shift_x_-0.1v0.1",
      "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2452,6 +2506,96 @@
      "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
      "template_id": "shift_x_-0.1v0.1",
      "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.0, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_0v0.07",
+     "reason": "crop infeasible at level(s) [0.0, 0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07, 0.07] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2468,6 +2612,12 @@
     {
      "task": "composition",
      "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
      "template_id": "shift_x_0v0.1",
      "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
     },
@@ -2475,7 +2625,7 @@
      "task": "composition",
      "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
      "template_id": "shift_x_-0.1v0.1",
-     "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",

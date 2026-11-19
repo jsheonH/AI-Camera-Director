@@ -1,3 +1,3 @@
 user_id,kind,first_task,color_pairs,color_repeats,color_photos,color_max_per_photo,composition_pairs,composition_repeats,composition_photos,composition_max_per_photo
-p01,standard,color,40,2,36,2,40,2,33,2
-p02,standard,composition,40,2,36,2,40,2,33,2
+p01,standard,color,40,2,36,2,40,2,31,2
+p02,standard,composition,40,2,36,2,40,2,31,2
