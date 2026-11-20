@@ -58,6 +58,7 @@ st.markdown('<div class="eyebrow">YOUR EYE. YOUR FRAME.</div>',unsafe_allow_html
 st.title('A little more you. A better frame.')
 st.markdown('<div class="hero-sub">Teach the director what you like. Explore a new composition and color direction for your next photo.</div>',unsafe_allow_html=True)
 st.divider()
+if page!='Try a photo': upload_view.cleanup_live_session()
 if page=='Choose what you like': preference_view.render(store,user,ranker)
 elif page=='Try a photo': upload_view.render(store,user,ranker,baseline)
 else: results_view.render(store,user)

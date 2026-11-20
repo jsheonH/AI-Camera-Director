@@ -16,7 +16,7 @@ Open <http://127.0.0.1:8501>; use Ctrl+C to stop. The launcher creates `.venv`, 
 
 1. In **Preferences**, answer at least six non-skipped composition pairs and fit the profile.
 2. Repeat for color. Part B keeps its generic prior until six decisive choices exist.
-3. In **Upload**, choose a JPEG/PNG/WebP, take a camera photo, or use the sample. The app detects the main subject automatically; adjust the box only if needed.
+3. In **Upload**, choose a JPEG/PNG/WebP, take a still photo, open **Live director**, or use the demo image. The app detects the main subject automatically; adjust the box only if needed.
 4. Generate results. Part A creates its crop templates and a clipping-filtered set of up to 23 CIELAB color candidates; Part B scores them separately.
 5. In **Compare**, follow the in-camera framing guidance, tune color strength from subtle to full, or record a blind baseline-vs-personalized choice.
 
@@ -26,7 +26,7 @@ The sidebar exports all local records. When an official Part A session is active
 
 - **Part A:** exact `tools/composition.py` crop templates and `tools/make_pairs.py` color parameters; official session import is automatic when `../data/render/` exists.
 - **Part B:** 12 composition features, 12 color features, regularized Bradley–Terry fitting, JSON save/load, and candidate scoring from `../part_b/model_api.py`.
-- **Part C:** Streamlit UI, SQLite persistence, profile isolation, candidate generation, explicit fallback behavior, result downloads, and blinded evaluation.
+- **Part C:** Streamlit UI, live WebRTC camera tracking, Lucas–Kanade optical flow, SQLite persistence, profile isolation, candidate generation, explicit fallback behavior, result downloads, and blinded evaluation.
 
 If Part A's generated renders are absent, the UI clearly reports that condition and uses the synthetic practice pairs. Rebuild instructions are in the repository root README. Uploaded-photo candidate generation still uses Part A code in either case.
 
@@ -34,7 +34,9 @@ If Part A's generated renders are absent, the UI clearly reports that condition 
 
 Runtime state lives in `data/` by default and is ignored by Git. Set `DIRECTOR_DATA_DIR` to choose another directory. Photos and choices stay local; there is no account authentication or cloud upload. A local profile is only a data key.
 
-The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. Subject detection prefers Part B's YOLO model when local weights are available, then falls back to portrait-aware face detection, general foreground segmentation, and a safe editable box. Set `DIRECTOR_YOLO_MODEL` to a local YOLO weights file to enable the Part B detector without a network download.
+The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. **Live director** re-detects the subject at bounded intervals and uses forward/backward Lucas–Kanade optical flow between detections; it keeps frames in memory and retains only the frame the user explicitly selects for the current session. Leaving the capture page clears live tracker state. Subject detection prefers Part B's YOLO model when local weights are available, then falls back to portrait-aware face detection, general foreground segmentation, and a safe editable box. Set `DIRECTOR_YOLO_MODEL` to a local YOLO weights file to enable the Part B detector without a network download.
+
+The application currently runs on Python 3.9, so live video pins `streamlit-webrtc==0.47.9`, the compatible non-yanked release. `requirements-lock.txt` records its tested PyAV/aiortc dependency set.
 
 ### Optional YOLO detector
 

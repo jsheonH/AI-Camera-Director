@@ -15,6 +15,30 @@ def test_camera_input_mode_renders(tmp_path,monkeypatch):
     assert any(item.label=='Download my profile data' for item in at.get('download_button'))
 
 
+def test_live_director_mode_renders(tmp_path,monkeypatch):
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'live'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    at.radio(key='workspace').set_value('Try a photo').run()
+    # streamlit-webrtc needs Streamlit's real session manager, which AppTest
+    # replaces with a mock. The frame callback contract is tested separately.
+    from ui import upload_view
+    callback_args={}
+    def fake_webrtc(**kwargs):
+        callback_args.update(kwargs)
+    monkeypatch.setattr(upload_view,'webrtc_streamer',fake_webrtc)
+    at.radio(key='photo_source').set_value('Live director').run()
+    assert not at.exception
+    # AppTest cannot supply browser media, but the component and safe empty-state action render.
+    assert any(button.label=='Use current frame' for button in at.button)
+    at.button(key='capture-live-frame').click().run()
+    assert not at.exception
+    assert any('Start the live camera' in item.value for item in at.warning)
+    assert callback_args['on_video_ended'].__name__=='reset'
+    at.radio(key='photo_source').set_value('Demo image').run()
+    assert not at.exception
+    assert 'live-director-stream' not in str(at)
+
+
 def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'ui'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
@@ -28,7 +52,7 @@ def test_ui_full_integrated_flow(tmp_path,monkeypatch):
         next(b for b in at.button if b.label=='Save my taste').click().run()
         assert not at.exception and not at.error
     at.radio(key='workspace').set_value('Try a photo').run()
-    at.checkbox(key='use_sample').check().run()
+    at.radio(key='photo_source').set_value('Demo image').run()
     assert not at.exception
     next(b for b in at.button if b.label=='Generate my results').click().run()
     assert not at.exception and not at.error
@@ -57,7 +81,7 @@ def test_results_page_in_fallback_without_upload(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'fallback'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
     at.radio(key='workspace').set_value('Try a photo').run()
-    at.checkbox(key='use_sample').check().run()
+    at.radio(key='photo_source').set_value('Demo image').run()
     next(b for b in at.button if b.label=='Generate my results').click().run()
     assert not at.exception and not at.error
     at.radio(key='workspace').set_value('View results').run()
@@ -73,7 +97,7 @@ def test_results_made_before_saving_taste_ask_to_regenerate(tmp_path,monkeypatch
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'stale'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
     at.radio(key='workspace').set_value('Try a photo').run()
-    at.checkbox(key='use_sample').check().run()
+    at.radio(key='photo_source').set_value('Demo image').run()
     next(b for b in at.button if b.label=='Generate my results').click().run()
     at.radio(key='workspace').set_value('Choose what you like').run()
     at.radio(key='preference_task').set_value('composition').run()
