@@ -331,6 +331,25 @@ def make_split(photos: list[dict], test_frac: float, seed: int) -> None:
         n_test = max(1, round(test_frac * len(group))) if len(group) >= 2 and test_frac > 0 else 0
         for i, ph in enumerate(group):
             ph["split"] = "test" if i < n_test else "train"
+    for i, ph in enumerate(sorted(photos, key=lambda x: x["photo_id"])):
+        ph["index"] = i  # decides the direction of each photo's "tail" color pairs
+
+
+def keep_split(photos: list[dict], previous: Path, test_frac: float, seed: int) -> None:
+    """Reuse the split and index of every photo already in a previous splits.json, so removing or
+    adding a photo changes no other photo's pairs. Only new photos get a fresh split and index."""
+    prev = json.loads(previous.read_text())
+    order = sorted(prev)  # files written before "index" was stored: index = alphabetical position
+    new = [ph for ph in photos if ph["photo_id"] not in prev]
+    for ph in photos:
+        if ph["photo_id"] in prev:
+            ph["split"] = prev[ph["photo_id"]]["split"]
+            ph["index"] = prev[ph["photo_id"]].get("index", order.index(ph["photo_id"]))
+    if new:
+        make_split(new, test_frac, seed)
+        start = max([ph["index"] for ph in photos if ph not in new], default=-1) + 1
+        for i, ph in enumerate(sorted(new, key=lambda x: x["photo_id"])):
+            ph["index"] = start + i
 
 
 def write_jsonl(path: Path, records: list[dict]) -> None:
@@ -352,6 +371,8 @@ def main() -> None:
                     help="skip color pairs whose two sides differ by less than this mean CIEDE2000 (default 2.0)")
     ap.add_argument("--test-frac", type=float, default=0.3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--keep-splits", type=Path, metavar="SPLITS_JSON",
+                    help="reuse train/test split and index of photos in this splits.json (use after removing or adding photos)")
     ap.add_argument("--only", choices=["color", "composition", "both"], default="both")
     ap.add_argument("--force", action="store_true", help="overwrite an existing pair pool (deletes its renders)")
     args = ap.parse_args()
@@ -379,13 +400,17 @@ def main() -> None:
     if "composition" in tasks and not boxes:
         print(f"Note: no boxes found at {args.boxes}; composition pairs will be skipped (run draw_boxes.py).")
 
-    make_split(photos, args.test_frac, args.seed)
+    if args.keep_splits:
+        keep_split(photos, args.keep_splits, args.test_frac, args.seed)
+    else:
+        make_split(photos, args.test_frac, args.seed)
     results = {t: {"pairs": [], "skipped": []} for t in tasks}
     photo_info = {}
-    for idx, ph in enumerate(sorted(photos, key=lambda x: x["photo_id"])):
+    for ph in sorted(photos, key=lambda x: x["photo_id"]):
+        idx = ph["index"]
         img = ImageOps.exif_transpose(Image.open(ph["path"])).convert("RGB")
         entry = boxes.get(ph["rel"].lower()) or boxes.get(ph["path"].name.lower())
-        info = {"category": ph["category"], "split": ph["split"], "size": list(img.size),
+        info = {"category": ph["category"], "split": ph["split"], "index": idx, "size": list(img.size),
                 "sha1": hashlib.sha1(ph["path"].read_bytes()).hexdigest(), "has_box": bool(entry)}
         photo_info[ph["photo_id"]] = info
         n = {}
@@ -414,7 +439,8 @@ def main() -> None:
     for t in tasks:
         write_jsonl(args.out / f"pairs_{t}.jsonl", results[t]["pairs"])
     (args.out / "splits.json").write_text(json.dumps(
-        {pid: {"category": i["category"], "split": i["split"]} for pid, i in photo_info.items()}, indent=1))
+        {pid: {"category": i["category"], "split": i["split"], "index": i["index"]} for pid, i in photo_info.items()},
+        indent=1))
 
     manifest_path = args.out / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}

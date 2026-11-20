@@ -79,7 +79,7 @@ On all 9 photos the app's detector box overlaps the hand-drawn box poorly (IoU 0
   frame (IoU 0.03–0.17); on the kayak and fisherman photos it is the whole frame.
 
 The detector also expands a face to the upper body, while our portrait pairs and models use head
-boxes. Until detection improves, the manual box correction in the app is essential, and the 51
+boxes. Until detection improves, the manual box correction in the app is essential, and the 50
 hand-drawn boxes are ready as ground truth for measuring a better detector.
 
 ### Personal color grades can crush shadows that the candidate filter misses

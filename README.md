@@ -18,7 +18,7 @@ Then open <http://127.0.0.1:8501>. Choose at least six non-skipped pairs for eac
 The repository omits Part A's generated `data/render/` directory because it is roughly 390 MB. To use the frozen pilot session instead of the included synthetic practice set, rebuild it once:
 
 ```sh
-uv run tools/make_pairs.py photos/ --boxes boxes.csv --max-added-clip 0.05 --force
+uv run tools/make_pairs.py photos/ --boxes boxes.csv --max-added-clip 0.05 --keep-splits data/splits.json --force
 git status data/
 ```
 
