@@ -36,6 +36,18 @@ Runtime state lives in `data/` by default and is ignored by Git. Set `DIRECTOR_D
 
 The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. Subject detection prefers Part B's YOLO model when local weights are available, then falls back to portrait-aware face detection, general foreground segmentation, and a safe editable box. Set `DIRECTOR_YOLO_MODEL` to a local YOLO weights file to enable the Part B detector without a network download.
 
+### Optional YOLO detector
+
+The default installation stays lightweight and fully offline, so it does not install Ultralytics or download model weights. To demonstrate Part B's YOLO path, install the optional package into the app environment and point the app at a compatible weights file that is already on this computer:
+
+```sh
+.venv/bin/python -m pip install "ultralytics>=8.3,<9"
+export DIRECTOR_YOLO_MODEL=/absolute/path/to/yolo-weights.pt
+./run.command
+```
+
+The app also recognizes a local `yolov8n.pt` in the repository or current working directory. It never requests model weights from the network; if the package or weights are missing or invalid, detection automatically uses the editable OpenCV fallback.
+
 ## Test
 
 ```sh

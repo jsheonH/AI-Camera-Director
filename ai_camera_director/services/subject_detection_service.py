@@ -156,11 +156,12 @@ def _foreground_box(rgb: np.ndarray) -> list[float] | None:
 
 
 def detect_subject(image: Image.Image) -> SubjectDetection:
-    """Return a whole-subject bbox using only models bundled with OpenCV.
+    """Return a whole-subject bbox using the best available local detector.
 
-    Face detection is preferred for portraits. Other images use foreground
-    segmentation. A conservative center box keeps the composition flow usable
-    when a photo has no separable foreground.
+    Part B's YOLO detector is preferred when its optional dependency and local
+    weights are configured. Otherwise, OpenCV face detection and foreground
+    segmentation run offline. A conservative center box keeps the composition
+    flow usable when no detector can separate a foreground subject.
     """
 
     if not isinstance(image, Image.Image):
