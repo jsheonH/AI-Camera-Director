@@ -3,12 +3,40 @@
 from __future__ import annotations
 
 import math
+import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image
 
 from schemas import SubjectDetection
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _part_b_detection(image: Image.Image) -> SubjectDetection | None:
+    """Use Part B's YOLO detector when local weights are available."""
+
+    try:
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from part_b.model_api import detect_subject_info
+
+        info = detect_subject_info(image, classes=None)
+    except Exception:
+        # Automatic detection is an enhancement; the editable offline box must
+        # remain usable when an optional detector/model is broken or absent.
+        return None
+    if not info.get("ok") or info.get("box") is None:
+        return None
+    width, height = image.size
+    left, top, right, bottom = map(float, info["box"])
+    bbox = _clamp_box(
+        [left * width, top * height, right * width, bottom * height], width, height
+    )
+    return SubjectDetection(bbox, float(info.get("confidence") or 0.0), "yolo")
 
 
 def _clamp_box(box, width: int, height: int) -> list[float]:
@@ -141,6 +169,10 @@ def detect_subject(image: Image.Image) -> SubjectDetection:
     height, width = rgb.shape[:2]
     if width < 2 or height < 2:
         raise ValueError("image is too small for subject detection")
+
+    part_b = _part_b_detection(image)
+    if part_b is not None:
+        return part_b
 
     face = _face_box(rgb)
     if face is not None:

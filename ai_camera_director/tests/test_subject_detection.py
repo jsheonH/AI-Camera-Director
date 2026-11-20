@@ -3,6 +3,8 @@ import pytest
 from PIL import Image, ImageDraw
 
 from demo_data import scene
+from schemas import SubjectDetection
+from services import subject_detection_service as service
 from services.subject_detection_service import detect_subject
 
 
@@ -11,6 +13,19 @@ def assert_valid_box(result, image):
     assert 0 <= left < right <= image.width
     assert 0 <= top < bottom <= image.height
     assert 0 <= result.confidence <= 1
+
+
+def test_prefers_part_b_detection(monkeypatch):
+    image=Image.new('RGB',(500,400),'white')
+    expected=SubjectDetection([50.0,40.0,300.0,360.0],.91,'yolo')
+    monkeypatch.setattr(service,'_part_b_detection',lambda _: expected)
+    assert detect_subject(image)==expected
+
+
+def test_part_b_failure_uses_offline_fallback(monkeypatch):
+    image=Image.new('RGB',(500,400),'gray')
+    monkeypatch.setattr(service,'_part_b_detection',lambda _: None)
+    assert detect_subject(image).method=='center_fallback'
 
 
 def test_detects_separable_foreground():

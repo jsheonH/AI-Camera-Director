@@ -86,6 +86,13 @@ def test_unreadable_file_and_missing_detector(monkeypatch):
         api.composition_features(np.zeros((64, 64, 3), np.uint8))
 
 
+def test_yolo_loader_does_not_download_weights(monkeypatch,tmp_path):
+    monkeypatch.delenv('DIRECTOR_YOLO_MODEL',raising=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(api,'_yolo',None)
+    assert api._load_yolo() is None
+
+
 def test_pil_images_reach_yolo_as_bgr(yolo):
     fake = yolo([(10, 20, 60, 180, 0, 0.9)])
     api.detect_subject_info(Image.new("RGB", (100, 200), (255, 0, 0)))  # pure red, RGB
@@ -114,6 +121,15 @@ def test_weights_get_standard_errors():
     assert ranker.w_se is not None and np.all(np.isfinite(ranker.w_se)) and np.all(ranker.w_se > 0)
     few = api.PreferenceRanker("color").fit(*_choices("color", 3, 1))
     assert few.w is None and few.w_se is None
+
+
+def test_uncertainty_is_finite_for_extreme_scaled_differences():
+    a,b,labels=_choices('color',40,8)
+    a[:,0]=np.linspace(-1e200,1e200,40)
+    b[:,0]=-a[:,0]
+    with np.errstate(all='raise'):
+        ranker=api.PreferenceRanker('color').fit(a,b,labels)
+    assert np.all(np.isfinite(ranker.w_se)) and np.all(ranker.w_se>0)
 
 
 def test_explanations_follow_the_choices():

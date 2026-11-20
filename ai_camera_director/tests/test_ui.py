@@ -12,6 +12,7 @@ def test_camera_input_mode_renders(tmp_path,monkeypatch):
     at.radio(key='photo_source').set_value('Use camera').run()
     assert not at.exception
     assert any(item.label=='Take a photo' for item in at.get('camera_input'))
+    assert any(item.label=='Download my profile data' for item in at.get('download_button'))
 
 
 def test_ui_full_integrated_flow(tmp_path,monkeypatch):

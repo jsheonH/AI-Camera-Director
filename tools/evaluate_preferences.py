@@ -42,6 +42,14 @@ from part_b.model_api import (  # noqa: E402
     GenericRanker, PreferenceRanker, color_features, composition_features, explain_preferences)
 
 TASKS = ("composition", "color")
+EVALUATION_FIELDS = [
+    "user", "task", "answers", "photos", "explanation",
+    *[
+        f"{name}_{suffix}"
+        for name in ("personal", "generic", "others", "majority", "test photos")
+        for suffix in ("n", "acc", "ci")
+    ],
+]
 
 
 def wilson(k: float, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -219,9 +227,11 @@ def main() -> None:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(table[0]))
+        w = csv.DictWriter(f, fieldnames=EVALUATION_FIELDS)
         w.writeheader()
         w.writerows(table)
+    if not table:
+        print("\nNo usable answers were found; wrote an empty evaluation table.")
     print(f"\nWrote {args.out}")
 
 

@@ -2,13 +2,15 @@
 
 The notebook remains the explanatory and experimental artifact.  This module
 contains the same feature definitions, Bradley-Terry model, and JSON model
-format so Part C can use them without executing a notebook.  YOLO is loaded
-only when a caller omits a composition box; Part C supplies its manual box.
+format so Part C can use them without executing a notebook. YOLO is loaded
+only when a caller omits a composition box and local model weights are available;
+Part C keeps an editable offline fallback.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import warnings
 from pathlib import Path
 
@@ -31,14 +33,27 @@ _yolo = None
 
 
 def _load_yolo():
-    """The YOLOv8n model, loaded on first use; None if ultralytics is not installed."""
+    """Load a local YOLOv8n model without triggering a network download.
+
+    Set DIRECTOR_YOLO_MODEL to a local weights file, or place yolov8n.pt in
+    the repository root/current directory. The app retains an offline detector
+    fallback when weights or ultralytics are unavailable.
+    """
     global _yolo
     if _yolo is None:
+        configured = os.environ.get("DIRECTOR_YOLO_MODEL")
+        candidates = [Path(configured).expanduser()] if configured else [
+            Path(__file__).resolve().parents[1] / "yolov8n.pt",
+            Path.cwd() / "yolov8n.pt",
+        ]
+        model_path = next((path for path in candidates if path.is_file()), None)
+        if model_path is None:
+            return None
         try:
             from ultralytics import YOLO
         except ImportError:
             return None
-        _yolo = YOLO("yolov8n.pt")
+        _yolo = YOLO(str(model_path))
     return _yolo
 
 
@@ -70,7 +85,7 @@ def detect_subject_info(image, classes=(PERSON,), min_conf=MIN_CONF):
       source          "yolo"
     and, depending on the outcome: label, n_subjects, runner_up_ratio, seen, candidate_box, detail.
     "detector_unavailable" exists only in this module: the app's environment may not install
-    ultralytics, and then every photo needs a manual box."""
+    ultralytics or provide local weights, and then the app uses its editable fallback box."""
     bgr = _to_bgr(image)
     if bgr is None:
         return _result(False, failure_reason="unreadable_image", detail=f"cannot read {image}")
@@ -394,6 +409,10 @@ class PreferenceRanker:
         if self.n_pairs < self.min_pairs:
             self.w, self.scale, self.w_se = None, None, None
             return self
+        # Real descriptors are small, but sanitize malformed/extreme adapter
+        # inputs so scale estimation cannot overflow before validation/reporting.
+        feature_a = np.clip(np.nan_to_num(feature_a, nan=0.0, posinf=1e150, neginf=-1e150), -1e150, 1e150)
+        feature_b = np.clip(np.nan_to_num(feature_b, nan=0.0, posinf=1e150, neginf=-1e150), -1e150, 1e150)
         self.scale = np.maximum(
             np.vstack([feature_a, feature_b]).std(axis=0), self.floor
         )
@@ -411,10 +430,28 @@ class PreferenceRanker:
             jac=True,
             method="L-BFGS-B",
         ).x
-        # Uncertainty of each weight (Laplace approximation): H = C*X^T D X + I, se = sqrt(diag(H^-1))
-        p = expit(differences @ self.w)
-        hessian = self.C * (differences * (p * (1 - p))[:, None]).T @ differences + np.eye(differences.shape[1])
-        self.w_se = np.sqrt(np.diag(np.linalg.inv(hessian)))
+        # Uncertainty of each weight (Laplace approximation). Clip only this
+        # diagnostic calculation so degenerate features cannot overflow X^T D X.
+        safe = np.clip(np.nan_to_num(differences, nan=0.0, posinf=1e6, neginf=-1e6), -1e6, 1e6)
+        with np.errstate(over="ignore", invalid="ignore"):
+            p = expit(safe @ self.w)
+        p = np.nan_to_num(p, nan=0.5, posinf=1.0, neginf=0.0)
+        weighted = np.nan_to_num(
+            safe * np.sqrt(np.clip(p * (1 - p), 0.0, 0.25))[:, None],
+            nan=0.0,
+            posinf=1e6,
+            neginf=-1e6,
+        )
+        hessian = self.C * np.einsum("ni,nj->ij", weighted, weighted, optimize=False)
+        hessian += np.eye(safe.shape[1])
+        eigenvalues, eigenvectors = np.linalg.eigh(hessian)
+        inverse_eigenvalues = 1.0 / np.clip(eigenvalues, np.finfo(float).eps, None)
+        variance = np.einsum(
+            "ij,j,ij->i", eigenvectors, inverse_eigenvalues, eigenvectors,
+            optimize=False,
+        )
+        variance = np.clip(variance, np.finfo(float).eps, None)
+        self.w_se = np.sqrt(variance)
         return self
 
     def score(self, features):

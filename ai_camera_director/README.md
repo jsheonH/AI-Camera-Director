@@ -2,7 +2,7 @@
 
 This local Streamlit app now runs the team's full path:
 
-`A/B choices → Part B preference models → uploaded photo → Part A candidates → personalized and baseline comparison`
+`A/B choices → Part B preference models → uploaded or captured photo → Part A candidates → personalized and baseline comparison`
 
 ## Start
 
@@ -17,7 +17,7 @@ Open <http://127.0.0.1:8501>; use Ctrl+C to stop. The launcher creates `.venv`, 
 1. In **Preferences**, answer at least six non-skipped composition pairs and fit the profile.
 2. Repeat for color. Part B keeps its generic prior until six decisive choices exist.
 3. In **Upload**, choose a JPEG/PNG/WebP, take a camera photo, or use the sample. The app detects the main subject automatically; adjust the box only if needed.
-4. Generate results. Part A creates its crop templates and 23 CIELAB color candidates; Part B scores them separately.
+4. Generate results. Part A creates its crop templates and a clipping-filtered set of up to 23 CIELAB color candidates; Part B scores them separately.
 5. In **Compare**, follow the in-camera framing guidance, tune color strength from subtle to full, or record a blind baseline-vs-personalized choice.
 
 The sidebar exports all local records. When an official Part A session is active it also exports the Part A response CSV, including left/right assignment, response time, and timestamp.
@@ -34,7 +34,7 @@ If Part A's generated renders are absent, the UI clearly reports that condition 
 
 Runtime state lives in `data/` by default and is ignored by Git. Set `DIRECTOR_DATA_DIR` to choose another directory. Photos and choices stay local; there is no account authentication or cloud upload. A local profile is only a data key.
 
-The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. Subject detection runs locally with portrait-aware face detection, general foreground segmentation, and a safe editable fallback.
+The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. Subject detection prefers Part B's YOLO model when local weights are available, then falls back to portrait-aware face detection, general foreground segmentation, and a safe editable box. Set `DIRECTOR_YOLO_MODEL` to a local YOLO weights file to enable the Part B detector without a network download.
 
 ## Test
 

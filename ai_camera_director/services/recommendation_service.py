@@ -34,7 +34,9 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                 reason=(f"Part B needs {model.get('min_pairs', 6)} decisive choices; "
                         f"the generic baseline remains active.")
             elif len(pool)<2:
-                fallback=True; reason='Only one feasible candidate; keep the original framing.'
+                fallback=True
+                reason=('Only one feasible crop; keep the original framing.' if task=='composition'
+                        else 'Only one feasible color grade; use the standard color recommendation.')
             else:
                 scores=ranker.score_candidates(model,pool)
                 by_id={c.candidate_id:c for c in pool}

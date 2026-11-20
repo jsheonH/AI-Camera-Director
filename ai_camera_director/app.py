@@ -1,12 +1,13 @@
 """Run: python -m streamlit run app.py"""
 from pathlib import Path
+import json
 import os
 import re
 import streamlit as st
 from storage import Storage
 from demo_data import seed_demo
 from adapters import get_ranking_adapter,get_baseline_adapter
-from part_a_import import import_part_a_session
+from part_a_import import import_part_a_session,part_a_response_csv
 from ui import preference_view,upload_view,results_view
 
 st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide')
@@ -36,6 +37,23 @@ with st.sidebar:
     page=st.radio('Menu',['Choose what you like','Try a photo','View results'],key='workspace')
     st.divider()
     st.caption('Your photos and choices stay on this device.')
+    st.download_button(
+        'Download my profile data',
+        json.dumps(store.export(user),indent=2,ensure_ascii=False),
+        file_name=f'camera-director-{user}.json',
+        mime='application/json',
+        key='export-profile-json',
+        width='stretch',
+    )
+    if any(pair.pair_id.startswith('part-a:') for pair in store.pairs()):
+        st.download_button(
+            'Download Part A responses',
+            part_a_response_csv(store,user),
+            file_name=f'camera-director-{user}-part-a.csv',
+            mime='text/csv',
+            key='export-part-a-csv',
+            width='stretch',
+        )
 st.markdown('<div class="eyebrow">YOUR EYE. YOUR FRAME.</div>',unsafe_allow_html=True)
 st.title('A little more you. A better frame.')
 st.markdown('<div class="hero-sub">Teach the director what you like. Explore a new composition and color direction for your next photo.</div>',unsafe_allow_html=True)
