@@ -19,6 +19,7 @@ def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'ui'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
     assert not at.exception
+    assert any('balanced across different photos' in item.value for item in at.caption)
     for task in ('composition','color'):
         at.radio(key='preference_task').set_value(task).run()
         for _ in range(6):

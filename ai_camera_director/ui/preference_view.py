@@ -1,6 +1,6 @@
 import streamlit as st
 import time
-from services.preference_service import ordered_pair, pending_pairs
+from services.preference_service import ordered_pair, select_pending_pair
 
 
 def render(storage,user,ranker):
@@ -12,9 +12,10 @@ def render(storage,user,ranker):
                   format_func=lambda s:'Framing' if s=='composition' else 'Color',key='preference_task')
     choices=storage.choices(user,task)
     decisive=sum(c['winner'] is not None for c in choices)
-    pending=pending_pairs(storage,user,task)
-    if pending:
-        pair=pending[0]; left,right=ordered_pair(user,pair)
+    pair,selection=select_pending_pair(storage,user,task,ranker)
+    if pair:
+        left,right=ordered_pair(user,pair)
+        st.caption(selection['reason'])
         timer_key=f'pair-start:{user}:{pair.pair_id}'
         if timer_key not in st.session_state:
             st.session_state[timer_key]=time.perf_counter()
