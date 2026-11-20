@@ -7,6 +7,7 @@ import streamlit as st
 from services.color_strength_service import apply_color_strength
 from services.laplacian_blend_service import build_subject_mask,laplacian_blend
 from services.preference_service import evaluation_order
+from ui import theme
 
 
 def _png_bytes(image):
@@ -62,13 +63,19 @@ def _show_guidance(item):
 
 
 def render(storage,user):
-    st.subheader('See what changes')
+    theme.section('FINAL DIRECTION','Your image, through your profile','Review the standard treatment beside the direction selected by your personal composition and color models.')
     result=storage.latest_result(user)
     if not result:
         st.info('Try a photo first, then come back here to see your recommendations.'); return
     task=st.radio('What would you like to compare?',['composition','color'],horizontal=True,
                   format_func=lambda s:'Framing' if s=='composition' else 'Color',key='compare_task')
     item=result['tasks'][task]
+    theme.status_grid([
+        ('Channel','Framing' if task=='composition' else 'Color'),
+        ('Direction','Standard mode' if item['fallback'] else 'Personal profile'),
+        ('Options explored',item.get('candidate_count','—')),
+        ('Processing',f'{result.get("elapsed_ms",0):.0f} ms'),
+    ])
     st.caption('Framing changes the crop only. Color keeps the original framing.')
     mode=st.radio('View',['Recommendations','Quick comparison'],horizontal=True,key='result_mode')
     if item['fallback']:
@@ -82,6 +89,7 @@ def render(storage,user):
             st.info('Your personal recommendation is not ready yet, so we’re showing the standard recommendation. '
                     f'Reason: {item.get("fallback_reason") or "unknown"}')
     if mode=='Quick comparison':
+        theme.pill('Blind comparison','violet')
         st.caption('Choose the version you like without seeing which method created it.')
         if item['fallback']:
             return
@@ -90,6 +98,7 @@ def render(storage,user):
         bbox=tuple(item.get('source_subject_bbox') or ())
         for col,method,label in zip(cols,(left,right),('A','B')):
             with col:
+                theme.option_label(f'Option {label}')
                 image_data=_comparison_image_data(
                     task,result['original_path'],item[method]['image_path'],bbox
                 )
@@ -125,6 +134,6 @@ def render(storage,user):
             with col:
                 image_data=(Path(path).read_bytes() if task!='color' or index==0 else
                             _color_preview(result['original_path'],path,strength,protect,bbox))
-                st.markdown(f'**{label}**'); st.image(image_data,width='stretch')
+                theme.option_label(label); st.image(image_data,width='stretch')
                 st.download_button('Download PNG',image_data,
                                    file_name=f'{task}-{slot}.png',mime='image/png',key=f'download-{task}-{slot}')

@@ -5,6 +5,22 @@ from streamlit.testing.v1 import AppTest
 APP=Path(__file__).resolve().parents[1]/'app.py'
 
 
+def test_fashion_tech_theme_and_responsive_contract(tmp_path,monkeypatch):
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'theme'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    assert not at.exception
+    markup='\n'.join(item.value for item in at.markdown)
+    assert 'cd-hero' in markup and 'cd-sidebar-card' in markup
+    assert 'Your taste, translated.' in markup
+    config=(APP.parent/'.streamlit'/'config.toml').read_text()
+    assert 'base = "dark"' in config and '#55F5D3' in config
+    from ui.theme import CSS
+    assert '@media (max-width: 760px)' in CSS
+    assert 'focus-visible' in CSS
+    assert "initial_sidebar_state='auto'" in APP.read_text()
+    assert 'Options explored' in (APP.parent/'ui'/'results_view.py').read_text()
+
+
 def test_camera_input_mode_renders(tmp_path,monkeypatch):
     monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'camera'))
     at=AppTest.from_file(str(APP),default_timeout=30).run()
@@ -13,6 +29,19 @@ def test_camera_input_mode_renders(tmp_path,monkeypatch):
     assert not at.exception
     assert any(item.label=='Take a photo' for item in at.get('camera_input'))
     assert any(item.label=='Download my profile data' for item in at.get('download_button'))
+
+
+def test_profile_readiness_progresses_from_learning_to_saved(tmp_path,monkeypatch):
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'readiness'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    assert 'Learning' in '\n'.join(item.value for item in at.markdown)
+    for _ in range(6):
+        at.button(key='choose-A').click().run()
+    assert 'Ready to save' in '\n'.join(item.value for item in at.markdown)
+    next(button for button in at.button if button.label=='Save my taste').click().run()
+    markup='\n'.join(item.value for item in at.markdown)
+    assert 'Ready' in markup and 'Ready to save' not in markup
+    assert any('preferences are ready' in item.value for item in at.success)
 
 
 def test_live_director_mode_renders(tmp_path,monkeypatch):

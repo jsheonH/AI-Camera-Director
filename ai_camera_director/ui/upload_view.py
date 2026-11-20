@@ -7,6 +7,7 @@ from demo_data import scene
 from services.recommendation_service import run_personalization
 from services.subject_detection_service import detect_subject
 from services.live_tracking_service import LiveSubjectTracker
+from ui import theme
 
 try:
     import av
@@ -72,7 +73,11 @@ def _live_capture(user):
         tracker.reset()
     latest=tracker.snapshot()
     if latest:
-        st.caption(f'{latest.guidance} · {latest.method} · {latest.confidence:.0%} confidence · {latest.latency_ms:.0f} ms')
+        theme.status_grid([
+            ('Tracking',latest.method),('Confidence',f'{latest.confidence:.0%}'),
+            ('Latency',f'{latest.latency_ms:.0f} ms'),
+        ])
+        st.caption(latest.guidance)
     if st.button('Use current frame',type='primary',width='stretch',key='capture-live-frame'):
         latest=tracker.snapshot()
         if latest is None:
@@ -84,8 +89,8 @@ def _live_capture(user):
 
 
 def render(storage,user,ranker,baseline):
-    st.subheader('Try it on your photo')
-    st.write('Add a photo and we’ll find the main subject, then create a version shaped by your taste.')
+    theme.section('CAPTURE STUDIO','Direct your next frame','Start live, capture a still or upload a photograph. Subject tracking and your saved taste guide the result.')
+    theme.step('1 · Choose a source')
     source=st.radio('Photo source',['Upload a photo','Use camera','Live director','Demo image'],horizontal=True,key='photo_source')
     if source!='Live director' and isinstance(st.session_state.get('_live_tracker'),LiveSubjectTracker):
         st.session_state['_live_tracker'].reset()
@@ -99,6 +104,7 @@ def render(storage,user,ranker,baseline):
         captured=_live_capture(user)
     if source=='Demo image':
         image,default_box=scene(3)
+        method='curated demo box'; confidence=1.0
         st.caption('This sample image lets you try the experience without uploading a photo.')
     elif source=='Live director' and captured:
         image,default_box,method,confidence=captured
@@ -109,11 +115,17 @@ def render(storage,user,ranker,baseline):
                 image,detection=_prepare_photo(uploaded.getvalue())
         except ValueError as error: st.error(str(error)); return
         default_box=detection.bbox
+        method=detection.method; confidence=detection.confidence
     else:
         st.info('Add a photo, capture a live frame, or use the sample image to continue.')
         return
     sid=image_id(image); w,h=image.size
-    st.write('**We found the main subject.** Fine-tune the box if anything was missed.')
+    theme.step('2 · Confirm the subject')
+    theme.status_grid([
+        ('Detection',method.replace('_',' ')),('Confidence',f'{confidence:.0%}'),
+        ('Frame',f'{w} × {h}'),
+    ])
+    st.write('**Subject acquired.** Fine-tune the box if anything was missed.')
     a,b=st.columns(2)
     with a:
         x=st.slider('Subject horizontal range (%)',0,100,
@@ -122,10 +134,11 @@ def render(storage,user,ranker,baseline):
         y=st.slider('Subject vertical range (%)',0,100,
                     (int(default_box[1]/h*100),int(default_box[3]/h*100)),key=f'box-y-{sid}')
     bbox=[x[0]*w/100,y[0]*h/100,x[1]*w/100,y[1]*h/100]
-    preview=image.copy(); ImageDraw.Draw(preview).rectangle(bbox,outline='#b7ff4a',width=5)
-    st.image(preview,caption='Keep the whole subject inside the green box',width='stretch')
+    preview=image.copy(); ImageDraw.Draw(preview).rectangle(bbox,outline='#55f5d3',width=5)
+    st.image(preview,caption='Keep the whole subject inside the cyan box',width='stretch')
     valid=x[0]<x[1] and y[0]<y[1]
     if not valid: st.error('The subject box must have positive width and height.')
+    theme.step('3 · Create your direction')
     if st.button('Generate my results',type='primary',disabled=not valid,width='stretch'):
         try:
             with st.spinner('Creating your recommendations…'):

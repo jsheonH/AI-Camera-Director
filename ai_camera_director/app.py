@@ -9,16 +9,10 @@ from demo_data import seed_demo
 from adapters import get_ranking_adapter,get_baseline_adapter
 from part_a_import import import_part_a_session,part_a_response_csv
 from ui import preference_view,upload_view,results_view
+from ui import theme
 
-st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide')
-st.markdown('''<style>
-.block-container {max-width:1180px;padding-top:4rem;padding-bottom:3rem;}
-h1 {font-weight:700!important;letter-spacing:-1.8px!important;}
-[data-testid="stSidebar"] {border-right:1px solid #e6e6df;}
-[data-testid="stImage"] img {border-radius:12px;}
-.eyebrow {color:#5a7056;font-size:12px;font-weight:700;letter-spacing:2px;margin-bottom:6px;}
-.hero-sub {font-size:18px;color:#627063;max-width:760px;margin-bottom:24px;}
-</style>''',unsafe_allow_html=True)
+st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide',initial_sidebar_state='auto')
+theme.inject_theme()
 root=Path(os.environ.get('DIRECTOR_DATA_DIR',Path(__file__).parent/'data'))
 store=Storage(root)
 repo_root=Path(__file__).resolve().parent.parent
@@ -28,15 +22,26 @@ import_part_a_session(
 if not store.pairs() and os.environ.get('DIRECTOR_SEED_DEMO','1')=='1': seed_demo(store)
 ranker=get_ranking_adapter(store); baseline=get_baseline_adapter()
 with st.sidebar:
-    st.markdown('### ◈ Camera Director')
-    st.caption('Your personal photo assistant')
+    st.markdown('<div class="cd-brand"><div class="cd-brand-mark">◈ Camera Director</div><div class="cd-brand-sub">Personal visual intelligence</div></div>',unsafe_allow_html=True)
     user=st.text_input('Your profile',value='joseph',max_chars=40,key='user_profile').strip()
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}',user):
         st.error('Use 1–40 letters, digits, hyphens or underscores.'); st.stop()
-    st.caption('This keeps your preferences separate on this device.')
-    page=st.radio('Menu',['Choose what you like','Try a photo','View results'],key='workspace')
+    st.caption('A private style profile on this device.')
+    composition_count=sum(c['winner'] is not None for c in store.choices(user,'composition'))
+    color_count=sum(c['winner'] is not None for c in store.choices(user,'color'))
+    composition_state=theme.profile_readiness(ranker,user,'composition',composition_count)
+    color_state=theme.profile_readiness(ranker,user,'color',color_count)
+    theme.sidebar_readiness(composition_state['label'],color_state['label'])
+    page=st.radio(
+        'Workspace',['Choose what you like','Try a photo','View results'],key='workspace',
+        format_func=lambda value:{
+            'Choose what you like':'Calibrate taste',
+            'Try a photo':'Direct a photo',
+            'View results':'Review results',
+        }[value],
+    )
     st.divider()
-    st.caption('Your photos and choices stay on this device.')
+    st.caption('Photos, choices and live frames stay on this device.')
     st.download_button(
         'Download my profile data',
         json.dumps(store.export(user),indent=2,ensure_ascii=False),
@@ -54,10 +59,12 @@ with st.sidebar:
             key='export-part-a-csv',
             width='stretch',
         )
-st.markdown('<div class="eyebrow">YOUR EYE. YOUR FRAME.</div>',unsafe_allow_html=True)
-st.title('A little more you. A better frame.')
-st.markdown('<div class="hero-sub">Teach the director what you like. Explore a new composition and color direction for your next photo.</div>',unsafe_allow_html=True)
-st.divider()
+hero_copy={
+    'Choose what you like':('CALIBRATE YOUR EYE','Your taste, translated.','Choose between controlled alternatives. The director learns the framing and color decisions that feel like you.'),
+    'Try a photo':('LIVE DIRECTION','Compose in motion.','Track the subject live or bring a photograph. Get a frame and finish shaped by your personal visual profile.'),
+    'View results':('PERSONAL CUT','See what your eye chose.','Compare the original, the standard rule and the version ranked for you—then tune the final finish.'),
+}
+theme.hero(*hero_copy[page])
 if page!='Try a photo': upload_view.cleanup_live_session()
 if page=='Choose what you like': preference_view.render(store,user,ranker)
 elif page=='Try a photo': upload_view.render(store,user,ranker,baseline)
