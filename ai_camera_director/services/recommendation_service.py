@@ -62,7 +62,8 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                      'baseline_label':baseline.label,
                      'candidate_label':candidate_adapter.label,
                      'scores':[asdict(s) for s in scores],
-                     'guidance':guidance}
+                     'guidance':guidance,
+                     'source_subject_bbox':[float(value) for value in bbox]}
     result=ResultBundle(rid,user,sid,original,tasks,round((time.perf_counter()-start)*1000,1))
     storage.save_result(result)
     return result

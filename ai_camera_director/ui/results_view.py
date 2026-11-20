@@ -5,15 +5,49 @@ from PIL import Image
 import streamlit as st
 
 from services.color_strength_service import apply_color_strength
+from services.laplacian_blend_service import build_subject_mask,laplacian_blend
 from services.preference_service import evaluation_order
 
 
-@st.cache_data(show_spinner=False,max_entries=24)
-def _color_preview(original_path,graded_path,strength_percent):
-    with Image.open(original_path) as source,Image.open(graded_path) as graded:
-        preview=apply_color_strength(source,graded,strength_percent/100)
-    output=BytesIO(); preview.save(output,format='PNG')
+def _png_bytes(image):
+    output=BytesIO(); image.save(output,format='PNG')
     return output.getvalue()
+
+
+@st.cache_data(show_spinner=False,max_entries=48)
+def _subject_mask(original_path,bbox):
+    with Image.open(original_path) as source:
+        return build_subject_mask(source, bbox)
+
+
+@st.cache_data(show_spinner=False,max_entries=48)
+def _protected_full(original_path,graded_path,bbox):
+    mask=_subject_mask(original_path,bbox)
+    with Image.open(original_path) as source,Image.open(graded_path) as graded:
+        return _png_bytes(laplacian_blend(source,graded,mask))
+
+
+@st.cache_data(show_spinner=False,max_entries=96)
+def _color_preview(original_path,graded_path,strength_percent,protect,bbox):
+    with Image.open(original_path) as source:
+        original=source.convert('RGB')
+    if strength_percent==0:
+        return _png_bytes(original)
+    if protect and bbox:
+        with Image.open(BytesIO(_protected_full(original_path,graded_path,bbox))) as full:
+            adjusted=full.convert('RGB')
+    else:
+        with Image.open(graded_path) as graded:
+            adjusted=graded.convert('RGB')
+    if strength_percent==100:
+        return _png_bytes(adjusted)
+    return _png_bytes(apply_color_strength(original,adjusted,strength_percent/100))
+
+
+def _comparison_image_data(task,original_path,candidate_path,bbox):
+    if task=='color':
+        return _color_preview(original_path,candidate_path,100,bool(bbox),bbox)
+    return candidate_path
 
 
 def _show_guidance(item):
@@ -53,9 +87,13 @@ def render(storage,user):
             return
         left,right=evaluation_order(user,result['result_id'],task)
         cols=st.columns(2)
+        bbox=tuple(item.get('source_subject_bbox') or ())
         for col,method,label in zip(cols,(left,right),('A','B')):
             with col:
-                st.image(item[method]['image_path'],caption=f'Option {label}',width='stretch')
+                image_data=_comparison_image_data(
+                    task,result['original_path'],item[method]['image_path'],bbox
+                )
+                st.image(image_data,caption=f'Option {label}',width='stretch')
                 if st.button(f'Choose {label}',key=f'eval-{label}',width='stretch'):
                     storage.record_evaluation(user,result['result_id'],task,left,right,method)
                     st.success('Thanks — your choice was saved.')
@@ -69,9 +107,15 @@ def render(storage,user):
         strength=100
         if task=='color':
             st.markdown('#### Tune the look')
+            bbox=tuple(item.get('source_subject_bbox') or ())
+            protect=st.checkbox(
+                'Protect the subject',value=True,key='protect_subject',
+                disabled=not bbox,
+                help='Uses a soft foreground estimate to keep subject colors more natural.'
+            )
             strength=st.slider('Color strength',0,100,100,5,key='color_strength',
                                help='0% keeps the original color; 100% applies the full recommendation.')
-            st.caption('Move toward 0% for a subtler edit or 100% for the complete look.')
+            st.caption('Subject protection uses a soft foreground estimate. Move toward 0% for a subtler edit.')
         labels=['Original','Standard recommendation','For you']
         if item['fallback']: labels[2]='Standard recommendation'
         paths=[result['original_path'],item['baseline']['image_path'],item['personalized']['image_path']]
@@ -80,7 +124,7 @@ def render(storage,user):
         for index,(col,slot,label,path) in enumerate(zip(st.columns(3),slots,labels,paths)):
             with col:
                 image_data=(Path(path).read_bytes() if task!='color' or index==0 else
-                            _color_preview(result['original_path'],path,strength))
+                            _color_preview(result['original_path'],path,strength,protect,bbox))
                 st.markdown(f'**{label}**'); st.image(image_data,width='stretch')
                 st.download_button('Download PNG',image_data,
                                    file_name=f'{task}-{slot}.png',mime='image/png',key=f'download-{task}-{slot}')
