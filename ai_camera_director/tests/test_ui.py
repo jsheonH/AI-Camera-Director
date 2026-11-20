@@ -48,6 +48,43 @@ def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     assert any('Try a photo first' in x.value for x in at.info)
 
 
+def test_results_page_in_fallback_without_upload(tmp_path,monkeypatch):
+    # With no fitted model the baseline fills two columns; that used to crash on duplicate keys.
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'fallback'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    at.radio(key='workspace').set_value('Try a photo').run()
+    at.checkbox(key='use_sample').check().run()
+    next(b for b in at.button if b.label=='Generate my results').click().run()
+    assert not at.exception and not at.error
+    at.radio(key='workspace').set_value('View results').run()
+    for task in ('composition','color'):
+        at.radio(key='compare_task').set_value(task).run()
+        assert not at.exception
+        assert any('personal recommendation is not ready' in x.value for x in at.info)
+
+
+def test_results_made_before_saving_taste_ask_to_regenerate(tmp_path,monkeypatch):
+    # Generate first, then save a framing taste: the old snapshot must say "generate again",
+    # not "save six choices".
+    monkeypatch.setenv('DIRECTOR_DATA_DIR',str(tmp_path/'stale'))
+    at=AppTest.from_file(str(APP),default_timeout=30).run()
+    at.radio(key='workspace').set_value('Try a photo').run()
+    at.checkbox(key='use_sample').check().run()
+    next(b for b in at.button if b.label=='Generate my results').click().run()
+    at.radio(key='workspace').set_value('Choose what you like').run()
+    at.radio(key='preference_task').set_value('composition').run()
+    for _ in range(6):
+        at.button(key='choose-A').click().run()
+    next(b for b in at.button if b.label=='Save my taste').click().run()
+    assert not at.exception and not at.error
+    at.radio(key='workspace').set_value('View results').run()
+    at.radio(key='compare_task').set_value('composition').run()
+    assert not at.exception
+    assert any('generate your results again' in x.value for x in at.info)
+    at.radio(key='compare_task').set_value('color').run()  # color was never saved: real reason shown
+    assert any('Reason: No saved model' in x.value for x in at.info)
+
+
 def test_real_upload_input_and_fallback(tmp_path,monkeypatch):
     from io import BytesIO
     from PIL import Image

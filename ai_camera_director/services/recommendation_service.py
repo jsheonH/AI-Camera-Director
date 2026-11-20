@@ -20,7 +20,7 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
     crops=candidate_adapter.composition(image,sid,bbox,output/'composition')
     colors=candidate_adapter.color(image,sid,output/'color')
     candidates={'composition':crops,'color':colors}
-    baselines={'composition':baseline.composition_baseline(crops),
+    baselines={'composition':baseline.composition_baseline(image,sid,bbox,output/'composition'),
                'color':baseline.color_baseline(image,sid,output/'color')}
     tasks={}
     for task,pool in candidates.items():

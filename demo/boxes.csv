@@ -1,0 +1,4 @@
+filename,x1,y1,x2,y2,facing
+object/deer.jpg,220,817,1005,1510,left
+object/golden-statue.jpg,440,867,758,1367,right
+portrait/lantern-portrait.jpg,1036,882,2436,2882,right

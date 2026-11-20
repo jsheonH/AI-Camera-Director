@@ -1,0 +1,13 @@
+name,file,category,source,notes
+long-chung,photos/portrait/long-chung-xhMlQhZgkXY-unsplash.jpg,portrait,test split,
+tony-saiko,photos/portrait/tony-saiko-Eu5o2E99asQ-unsplash.jpg,portrait,test split,
+christian-agbede,photos/portrait/christian-agbede-htqD33SnKfM-unsplash.jpg,portrait,test split,
+chris-weiher,photos/travel/chris-weiher-DLc4F-Lz6Sg-unsplash.jpg,travel,test split,
+lukas-konvica,photos/travel/lukas-konvica-0bnd8yhlw7A-unsplash.jpg,travel,test split,
+denis-gorbuleac,photos/travel/denis-gorbuleac-c5LVlRruKBg-unsplash.jpg,travel,test split,
+pascal-debrunner,photos/object/pascal-debrunner-jQpD0W7762o-unsplash.jpg,object,test split,
+anna-king,photos/object/anna-king-oj3huQcyQxA-unsplash.jpg,object,test split,
+yunus-tug,photos/object/yunus-tug-hQAyTS-7nng-unsplash.jpg,object,test split,subject is the tower; a blurred person fills the foreground (detection risk); 60 MP original is too large for the app's upload
+lantern-portrait,demo/photos/portrait/lantern-portrait.jpg,portrait,own,red lantern and city view compete with the subject
+deer,demo/photos/object/deer.jpg,object,own,non-person subject (no deer class in YOLO); compressed 2.2 MP copy
+golden-statue,demo/photos/object/golden-statue.jpg,object,own,subject is the statue; people in the foreground (detection risk); compressed 2.2 MP copy
