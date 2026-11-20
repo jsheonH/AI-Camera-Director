@@ -17,7 +17,7 @@ Part A (A/B pairs + choices)  ──►  Part B (features + preference model)  �
 
 1. Open the notebook in Google Colab (a CPU runtime is enough).
 2. Select **Runtime → Run all**. The first cell installs `ultralytics` (YOLOv8).
-3. The full run takes about three minutes. The last section prints `69/69 passed`.
+3. The full run takes about three minutes. The last section prints `75/75 passed`.
 
 The notebook is stored with text outputs only, so plots are not shown on GitHub. They regenerate when you run it.
 
@@ -26,14 +26,14 @@ The notebook is stored with text outputs only, so plots are not shown on GitHub.
 | Section | What it does |
 |---|---|
 | 1. Setup | Installs dependencies |
-| 2. Subject detection | YOLOv8n finds the main person (largest area × confidence) and returns a normalized box `[x1, y1, x2, y2]`, a confidence score and, on failure, the reason. A manual box always takes priority |
+| 2. Subject detection | YOLOv8n finds the main person (largest area × confidence) and returns a normalized box `[x1, y1, x2, y2]`, a confidence score and, on failure, the reason. A manual box always takes priority. Section 2.4 measures the detector on the 50 dataset photos |
 | 3. Composition features | 12 numbers that describe where the subject sits and how the frame is filled |
 | 4. Color features | 12 numbers that describe brightness, contrast, color cast and tone |
 | 5. Preference model | A Bradley–Terry pairwise ranker that learns a personal weight for each feature |
 | 6. Training & evaluation | Simulated users, learning curves, a regularization sweep, reversed-preference and fallback checks |
-| 7. Model API | `save_model`, `load_model`, `score_candidates`, `rank_candidates`, `explain_preferences`, and generic-vs-personalized ranking examples |
+| 7. Model API | `save_model`, `load_model`, `score_candidates`, `rank_candidates`, `explain_preferences`, a check that two saved profiles stay independent, generic-vs-personalized ranking examples, and the pilot participant's real choices |
 | 8. Failure cases | Four detection failures and four ranking failures, each with its cause and what to do about it |
-| 9. Self-tests | 69 automatic checks |
+| 9. Self-tests | 75 automatic checks |
 
 ## Subject detection
 
@@ -51,6 +51,22 @@ info["ok"], info["box"], info["confidence"], info["failure_reason"], info["sourc
 | `low_confidence` | a person was found, but below 0.25; `candidate_box` holds it as a suggestion |
 
 YOLOv8 knows the 80 COCO classes, so subjects such as buildings or landmarks cannot be detected automatically. For those photos, pass the manual box. `runner_up_ratio` close to 1 means a second person was almost as dominant, so the pick is ambiguous.
+
+### Detection on the 50 dataset photos (Section 2.4)
+
+The detector was run on every photo in `photos/` and compared with the hand boxes in `boxes.csv`. For portraits the hand box marks the head, so the fair measure there is whether the head lies inside the person box.
+
+| Category | Photos | Person box returned | Median confidence | Median IoU with the hand box |
+|---|---|---|---|---|
+| portrait | 24 | 24 | 0.90 | 0.32 (head ≥ 90% inside the person box in 22 of 24) |
+| travel | 14 | 12 | 0.88 | 0.53 (7 of 12 at IoU ≥ 0.5) |
+| object | 12 | 2 (both false positives) | 0.30, 0.34 | 0.06, 0.00 |
+
+- The 2 travel misses are `low_confidence` (0.09 and 0.08). The 10 object photos with no box split into 6 `no_person`, 2 `no_detection` and 2 `low_confidence`.
+- With all 80 COCO classes allowed, 8 of the 12 object photos get a box, and 4 of them reach IoU ≥ 0.5.
+- A second person is more than half as dominant as the pick in 2 of the 38 photos with a box.
+
+Section 2.4 recomputes this table when the team repository is unpacked next to the notebook (a folder under `repo/` that holds `boxes.csv` and `photos/`, or the path in the `ACD_REPO` environment variable). Without the photos it prints the recorded per-photo results instead.
 
 ## Features
 
@@ -154,7 +170,22 @@ Ranking 6 candidates of a held-out scene, mean over 60 trials. Top-1 is how ofte
 
 Behavior checks (Section 6.5): reversing every choice makes the model learn the opposite taste, exactly so with `prior="zero"`; with 0 to 5 choices the scores are identical to the generic rule.
 
-These numbers come from simulated users with known preferences, so we can measure how close the model gets. They are not results from real people. Once Part A collects real choices, the same evaluation code can be run on them.
+These numbers come from simulated users with known preferences, so we can measure how close the model gets. They are not results from real people.
+
+## Results (pilot participant p01)
+
+One real participant, leave-one-photo-out, with the rendered images rebuilt by `tools/make_pairs.py` and scored by `tools/evaluate_preferences.py`. The intervals are 95% Wilson intervals:
+
+| Model | Answers | Personalized | Generic rule | Explanation returned |
+|---|---|---|---|---|
+| composition | 33 | 0.76 (0.59–0.87) | 0.58 (0.41–0.73) | "Prefers the subject toward the right side of the frame." |
+| color | 39 | 0.54 (0.39–0.68) | 0.54 (0.39–0.68) | "No clear preference yet: more choices are needed." |
+
+This is one person and a small number of answers, so it shows the pipeline running on real choices and no more than that. The composition result points the same way as the simulated users. The color model has not learned anything yet for this participant.
+
+## Profile isolation (Section 7.1)
+
+Two profiles trained on different tastes pick the same image on 0.38 of 500 held-out pairs, and their scores have a Spearman correlation of −0.22. Retraining one profile leaves the other profile's saved file byte-identical and its scores unchanged.
 
 ## Known limitations
 
