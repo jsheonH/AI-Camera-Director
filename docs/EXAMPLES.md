@@ -3,13 +3,17 @@
 Representative results on the demo photos, for the final report and presentation. Each figure
 is made by `tools/make_demo_examples.py`, which runs the app's own pipeline
 (`run_personalization`) on a photo with a saved profile and shows the original, the generic
-baseline and the personalized result side by side. The photos are from the dataset's **test
-split**, so no model was trained on them.
+baseline and the personalized result side by side. Nine photos are from the dataset's **test
+split**, so no model was trained on them; three more (`lantern-portrait`, `deer`, `golden-statue`)
+are the team's own photos from outside the dataset.
 
-**What these examples are and are not.** They come from two team test profiles, `joseph` and
-`test1`, each trained in the app on about 40 framing and 40 color choices from the pilot pairs.
-They show what the system does and where it breaks. They are not a user study and say nothing
-about whether people in general prefer the personalized results over the baselines.
+**What these examples are and are not.** They come from three team test profiles in the app:
+`joseph` and `test1` (figures 1–9, made on 11/19) and `demo`, the presentation profile (figures
+10–13, made after one dataset photo was removed and the profile re-saved on 38 framing and 38 color
+choices). They show what the system does and where it breaks. They are not a user study and say
+nothing about whether people in general prefer the personalized results over the baselines.
+Figures 1–9 used the color-baseline target fitted on 36 training photos; the current target uses
+35, so regenerated baseline panels differ slightly.
 
 In the framing figures, the amber box is the hand-drawn subject box (the head for portraits) and
 the blue box is the app's automatic detector. White lines are the thirds grid.
@@ -116,6 +120,56 @@ but it shows little in a demo, so the demo should use photos and profiles where 
 - **Small candidate set.** Framing candidates are small moves of the photo's own framing (zoom to
   0.70, shifts of 0.07–0.10) and color candidates change one setting at a time, so the personal
   result can never be a large re-composition or a combined grade.
+
+## The demo profile on all 12 photos
+
+The `demo` profile has a consistent taste. On 11 of 12 photos its personal crop is the same move:
+zoom 0.75 with the subject 0.07 higher in the frame, which the guidance turns into "Reduce the space
+above the subject. Move closer to make the subject larger in the frame." (On the kayak it shifts
+left instead.) Its color grades are mostly contrast +1 or +2.
+
+| Photo | Source | Detector IoU | Thirds baseline | Personal grade | New clipping: baseline / personal |
+|---|---|---|---|---|---|
+| long-chung | test split | 0.07 | zoom 0.70 | contrast +2 | 3.7% / 12.2% |
+| tony-saiko | test split | 0.17 | zoom 0.70 | saturation +2 | 3.5% / 22.6% |
+| christian-agbede | test split | 0.06 | zoom 0.70 | contrast +1 | 0.0% / 21.3% |
+| chris-weiher | test split | 0.03 | zoom 0.70 | contrast +2 | 4.1% / 9.5% |
+| lukas-konvica | test split | 0.04 | zoom 0.70 | contrast +1 | 0.4% / 23.6% |
+| denis-gorbuleac | test split | 0.03 | full frame | contrast +1 | 0.3% / 8.6% |
+| pascal-debrunner | test split | 0.06 | zoom 0.70 | contrast +1 | 0.0% / 24.6% |
+| anna-king | test split | 0.01 | zoom 0.85 | contrast +1 | 1.5% / 12.3% |
+| yunus-tug | test split | 0.12 | zoom 0.70 | contrast +1 | 0.0% / 14.5% |
+| lantern-portrait | own | 0.09 | zoom 0.85 | tint +2 | 0.0% / 9.4% |
+| deer | own | 0.25 | zoom 0.85 | saturation +2 | 0.1% / 1.0% |
+| golden-statue | own | 0.10 | zoom 0.70 | contrast +1 | 3.1% / 5.5% |
+
+Processing time: 27–33 s per photo.
+
+### Success: framing on our own photos
+
+![lantern-portrait, profile demo](figures/10_framing_lantern-portrait_profile-demo.jpg)
+![golden-statue, profile demo](figures/11_framing_golden-statue_profile-demo.jpg)
+
+On the portrait, the personal crop moves in and raises the head; the thirds baseline instead
+centers the head on a thirds point at zoom 0.85. On the statue both crops keep the whole statue and
+the guidance is the same two instructions. In both photos the automatic detector draws a box over
+most of the frame (IoU 0.09 and 0.10), so the hand box was needed.
+
+### Success: a natural personal grade
+
+![deer, profile demo](figures/12_color_deer_profile-demo.jpg)
+
+Saturation +2 warms the grass and hills without breaking the image (1.0% new clipping). The
+generic color transfer makes the sky greyer and the scene flatter.
+
+### Failure: the personal grade clips heavily for this profile
+
+![lantern-portrait color, profile demo](figures/13_color_lantern-portrait_profile-demo.jpg)
+
+Tint +2 gives skin and sky a magenta cast and newly clips 9.4% of the pixels, mostly by crushing
+the dark jacket. With the `demo` profile, 10 of 12 personal grades newly clip more than the 5%
+limit (8.6–24.6%). This is the candidate-filter gap described above, made worse by a profile that
+prefers contrast: the filter should use `clip_stats` and drop these candidates before ranking.
 
 ## Regenerating
 
