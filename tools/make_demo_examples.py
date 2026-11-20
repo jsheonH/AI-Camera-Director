@@ -48,6 +48,7 @@ APP_MAX_SIDE = 1600   # candidates.images.load_upload shrinks uploads to this
 UPLOAD_SIDE = 2000
 TILE_H = 480
 AMBER, WHITE, INK, MUTED = (232, 163, 61), (255, 255, 255), (31, 35, 40), (93, 99, 107)
+BLUE = (64, 156, 255)  # the app's automatic detector box, drawn next to our hand box
 
 
 def font(size: int):
@@ -80,7 +81,7 @@ def box_lookup(rel_file: str):
     return list(entry["box"]) if entry else None
 
 
-def tile(img: Image.Image, label: str, note: str, box=None, grid=False) -> Image.Image:
+def tile(img: Image.Image, label: str, note: str, box=None, grid=False, second_box=None) -> Image.Image:
     img = img.convert("RGB")
     scale = TILE_H / img.height
     img = img.resize((round(img.width * scale), TILE_H), Image.Resampling.LANCZOS)
@@ -89,6 +90,8 @@ def tile(img: Image.Image, label: str, note: str, box=None, grid=False) -> Image
         for f in (1 / 3, 2 / 3):
             d.line([(img.width * f, 0), (img.width * f, img.height)], fill=WHITE, width=2)
             d.line([(0, img.height * f), (img.width, img.height * f)], fill=WHITE, width=2)
+    if second_box is not None:
+        d.rectangle([v * scale for v in second_box], outline=BLUE, width=3)
     if box is not None:
         d.rectangle([v * scale for v in box], outline=AMBER, width=4)
     out = Image.new("RGB", (max(img.width, 300), TILE_H + 70), WHITE)
@@ -99,13 +102,15 @@ def tile(img: Image.Image, label: str, note: str, box=None, grid=False) -> Image
     return out
 
 
-def panel(title: str, subtitle: str, tiles: list[Image.Image]) -> Image.Image:
-    gap, head = 16, 76
+def panel(title: str, subtitle: str | list[str], tiles: list[Image.Image]) -> Image.Image:
+    lines = [subtitle] if isinstance(subtitle, str) else subtitle  # one line each: long ones don't fit side by side
+    gap, head = 16, 52 + 26 * len(lines)
     width = sum(t.width for t in tiles) + gap * (len(tiles) + 1)
     out = Image.new("RGB", (width, head + max(t.height for t in tiles) + gap), WHITE)
     d = ImageDraw.Draw(out)
     d.text((gap, 12), title, font=F_TITLE, fill=INK)
-    d.text((gap, 46), subtitle, font=F_SMALL, fill=MUTED)
+    for i, line in enumerate(lines):
+        d.text((gap, 46 + 26 * i), line, font=F_SMALL, fill=MUTED)
     x = gap
     for t in tiles:
         out.paste(t, (x, head))
@@ -169,8 +174,14 @@ def main() -> None:
         pers_label = "Standard (no personal model)" if comp["fallback"] else "For you"
         base_note = (f"thirds error {base_c['params']['thirds_error']:.3f}, zoom {base_c['params']['zoom']:.2f}"
                      + (" (full frame)" if base_c["params"].get("reason") else ""))
-        panel(f"{name} · framing", f"Guidance: {guide.summary if guide else '-'}", [
-            tile(image, "Original", f"box: {'hand-drawn' if hand else detection.method}", box, grid=True),
+        subtitle = [f"Guidance: {guide.summary if guide else '-'}"]
+        if hand:
+            subtitle.append("Boxes: amber = subject box, blue = the app's automatic detector")
+        panel(f"{name} · framing", subtitle, [
+            tile(image, "Original",
+                 (f"detector: {detection.method}, IoU {iou(box, detection.bbox):.2f}"
+                  if hand else f"box: detector ({detection.method})"),
+                 box, grid=True, second_box=detection.bbox if hand else None),
             tile(base_img, "Rule of thirds", base_note, base_c.get("subject_bbox"), grid=True),
             tile(pers_img, pers_label, describe_crop(pers_c["params"]), pers_c.get("subject_bbox"), grid=True),
         ]).save(args.out / f"{name}_composition.jpg", quality=88)
