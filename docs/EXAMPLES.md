@@ -94,9 +94,10 @@ hand-drawn boxes are ready as ground truth for measuring a better detector.
 near-black and 7.9% near-white. The app's candidate filter let it through, because it measures
 clipping as values pushed past the color range (4.3% here, under the 5% limit), not values crushed
 to its edge. The same happens with contrast +1 on `christian-agbede` (17.7% new shadow clipping,
-filter 2.5%) and exposure +2 on `lukas-konvica` (6.5% new highlight clipping, filter 3.6%). The
-app's clipping warning uses the stricter measure (`clip_stats`), so it will flag these; the
-candidate filter should use the same measure.
+filter 2.5%) and exposure +2 on `lukas-konvica` (6.5% new highlight clipping, filter 3.6%).
+**Fixed on 11/19:** the filter now also uses the stricter measure, `clip_stats`, so candidates
+like these are dropped before ranking (see the demo-profile section below for the before and
+after). These figures were made before the fix.
 
 ### The thirds crop cuts portraits at the waist, and "already close" guidance is common
 
@@ -126,24 +127,27 @@ but it shows little in a demo, so the demo should use photos and profiles where 
 The `demo` profile has a consistent taste. On 11 of 12 photos its personal crop is the same move:
 zoom 0.75 with the subject 0.07 higher in the frame, which the guidance turns into "Reduce the space
 above the subject. Move closer to make the subject larger in the frame." (On the kayak it shifts
-left instead.) Its color grades are mostly contrast +1 or +2.
+left instead.) Before the candidate-filter fix its color grades were mostly contrast +1 or +2;
+after it they are spread over exposure, saturation, tint and temperature.
 
-| Photo | Source | Detector IoU | Thirds baseline | Personal grade | New clipping: baseline / personal |
+The personal grade and its new clipping before and after the filter fix (framing is unaffected):
+
+| Photo | Source | Detector IoU | Thirds baseline | Personal grade: before → after | New clipping: baseline / personal before → after |
 |---|---|---|---|---|---|
-| long-chung | test split | 0.07 | zoom 0.70 | contrast +2 | 3.7% / 12.2% |
-| tony-saiko | test split | 0.17 | zoom 0.70 | saturation +2 | 3.5% / 22.6% |
-| christian-agbede | test split | 0.06 | zoom 0.70 | contrast +1 | 0.0% / 21.3% |
-| chris-weiher | test split | 0.03 | zoom 0.70 | contrast +2 | 4.1% / 9.5% |
-| lukas-konvica | test split | 0.04 | zoom 0.70 | contrast +1 | 0.4% / 23.6% |
-| denis-gorbuleac | test split | 0.03 | full frame | contrast +1 | 0.3% / 8.6% |
-| pascal-debrunner | test split | 0.06 | zoom 0.70 | contrast +1 | 0.0% / 24.6% |
-| anna-king | test split | 0.01 | zoom 0.85 | contrast +1 | 1.5% / 12.3% |
-| yunus-tug | test split | 0.12 | zoom 0.70 | contrast +1 | 0.0% / 14.5% |
-| lantern-portrait | own | 0.09 | zoom 0.85 | tint +2 | 0.0% / 9.4% |
-| deer | own | 0.25 | zoom 0.85 | saturation +2 | 0.1% / 1.0% |
-| golden-statue | own | 0.10 | zoom 0.70 | contrast +1 | 3.1% / 5.5% |
+| long-chung | test split | 0.07 | zoom 0.70 | contrast +2 → exposure +2 | 3.7% / 12.2% → 0.2% |
+| tony-saiko | test split | 0.17 | zoom 0.70 | saturation +2 → contrast +1 | 3.5% / 22.6% → 2.4% |
+| christian-agbede | test split | 0.06 | zoom 0.70 | contrast +1 → exposure +1 | 0.0% / 21.3% → 2.1% |
+| chris-weiher | test split | 0.03 | zoom 0.70 | contrast +2 → saturation +1 | 4.1% / 9.5% → 1.0% |
+| lukas-konvica | test split | 0.04 | zoom 0.70 | contrast +1 → exposure +1 | 0.4% / 23.6% → 0.9% |
+| denis-gorbuleac | test split | 0.03 | full frame | contrast +1 → exposure +1 | 0.3% / 8.6% → 0.4% |
+| pascal-debrunner | test split | 0.06 | zoom 0.70 | contrast +1 → tint +2 | 0.0% / 24.6% → 0.8% |
+| anna-king | test split | 0.01 | zoom 0.85 | contrast +1 → temperature +2 | 1.5% / 12.3% → 1.5% |
+| yunus-tug | test split | 0.12 | zoom 0.70 | contrast +1 → exposure +1 | 0.0% / 14.5% → 1.0% |
+| lantern-portrait | own | 0.09 | zoom 0.85 | tint +2 → tint +1 | 0.0% / 9.4% → 4.5% |
+| deer | own | 0.25 | zoom 0.85 | saturation +2 (same) | 0.1% / 1.0% → 1.0% |
+| golden-statue | own | 0.10 | zoom 0.70 | contrast +1 → saturation +2 | 3.1% / 5.5% → 3.3% |
 
-Processing time: 27–33 s per photo.
+Processing time: 27–36 s per photo.
 
 ### Success: framing on our own photos
 
@@ -162,14 +166,24 @@ most of the frame (IoU 0.09 and 0.10), so the hand box was needed.
 Saturation +2 warms the grass and hills without breaking the image (1.0% new clipping). The
 generic color transfer makes the sky greyer and the scene flatter.
 
-### Failure: the personal grade clips heavily for this profile
+### Iteration: the candidate filter let crushed shadows through, now fixed
 
-![lantern-portrait color, profile demo](figures/13_color_lantern-portrait_profile-demo.jpg)
+Before the fix:
 
-Tint +2 gives skin and sky a magenta cast and newly clips 9.4% of the pixels, mostly by crushing
-the dark jacket. With the `demo` profile, 10 of 12 personal grades newly clip more than the 5%
-limit (8.6–24.6%). This is the candidate-filter gap described above, made worse by a profile that
-prefers contrast: the filter should use `clip_stats` and drop these candidates before ranking.
+![lantern-portrait color before the filter fix, profile demo](figures/13_color_lantern-portrait_profile-demo.jpg)
+
+After the fix:
+
+![lantern-portrait color after the filter fix, profile demo](figures/14_color_lantern-portrait_profile-demo_after-filter-fix.jpg)
+
+Before the fix, tint +2 gave skin and sky a magenta cast and newly clipped 9.4% of the pixels,
+mostly by crushing the dark jacket, and 10 of 12 personal grades newly clipped more than the 5%
+limit (8.6–24.6%). The app's color-candidate filter only counted values pushed past the color
+range; on a dark test image it measured 0% for contrast edits that actually crushed 11.7–17.5% of
+the pixels. It now also applies `clip_stats` (values crushed to pure black or white) and drops any
+candidate over 5% before ranking. After the fix every personal grade stays at 0.2–4.5% new
+clipping, and the same profile picks a milder tint +1 for this photo, with the jacket's detail
+kept. A test (`test_part_a_color_candidates_skip_crushed_shadows`) guards the fix.
 
 ## Regenerating
 

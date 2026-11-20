@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 
 from adapters.part_a_adapter import MAX_ADDED_CLIP, PartACandidateAdapter
+from baselines import clip_stats
 from adapters.part_b_adapter import PartBRankingAdapter
 from demo_data import scene, seed_demo
 from part_a_import import import_part_a_session, part_a_response_csv
@@ -57,6 +58,19 @@ def test_part_a_color_candidates_skip_clipping_edits(tmp_path):
     names = {item.params["name"] for item in colors}
     assert "neutral" in names and "exposure_+2" not in names
     assert all(item.params["clip_added"] <= MAX_ADDED_CLIP for item in colors)
+
+
+def test_part_a_color_candidates_skip_crushed_shadows(tmp_path):
+    # A dark photo: stronger contrast crushes the shadows to pure black without pushing any value
+    # past the color range, which the old filter (apply_grade's clip_added) did not count.
+    ramp = np.linspace(6, 120, 120, dtype=np.float32)
+    dark = np.repeat(np.repeat(ramp[None, :, None], 90, 0), 3, 2).astype(np.uint8)
+    colors = PartACandidateAdapter().color(Image.fromarray(dark), "dark", tmp_path / "colors")
+    names = {item.params["name"] for item in colors}
+    assert "neutral" in names and "contrast_+2" not in names
+    for item in colors:
+        stats = clip_stats(dark, np.asarray(Image.open(item.image_path).convert("RGB")))
+        assert stats["new_shadow_clip"] + stats["new_highlight_clip"] <= MAX_ADDED_CLIP
 
 
 def test_part_a_session_import_and_response_export(tmp_path):

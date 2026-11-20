@@ -21,6 +21,7 @@ if str(TOOLS) not in sys.path:
 
 from check_photos import srgb_to_linear  # noqa: E402
 from composition import TEMPLATES, candidate_rect, crop_params  # noqa: E402
+from baselines import clip_stats  # noqa: E402
 from make_pairs import COLOR_PARAMS, NEUTRAL_PARAMS, apply_grade  # noqa: E402
 
 
@@ -109,11 +110,16 @@ class PartACandidateAdapter:
         for name, params in parameter_sets:
             if name == "neutral":
                 rendered, clip_fraction, clip_added = base, float(at_bound.mean()), 0.0
+                new_clip = 0.0
             else:
                 rendered, clip_fraction, clip_added = apply_grade(
                     base_float, params, at_bound
                 )
-                if clip_added > MAX_ADDED_CLIP:
+                # apply_grade only counts values pushed past the color range; clip_stats also
+                # counts values crushed to pure black or white, which is what a viewer sees.
+                stats = clip_stats(base, rendered)
+                new_clip = stats["new_shadow_clip"] + stats["new_highlight_clip"]
+                if max(clip_added, new_clip) > MAX_ADDED_CLIP:
                     continue  # blows out or crushes too much of this photo; never recommend it
             token = hashlib.sha256(f"{source_id}:{name}".encode()).hexdigest()[:12]
             candidate_id = f"part-a-color-{token}"
@@ -131,7 +137,8 @@ class PartACandidateAdapter:
                         "name": name,
                         "clip_fraction": clip_fraction,
                         "clip_added": clip_added,
-                        "generator_version": "part-a-color-v1",
+                        "new_clip": round(new_clip, 5),
+                        "generator_version": "part-a-color-v2",
                     },
                 )
             )

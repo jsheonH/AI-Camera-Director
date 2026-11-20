@@ -158,7 +158,9 @@ If the result would newly clip more than 5% of the pixels, the strength is halve
 doesn't (at most 4 times). Refit the target with `uv run tools/baselines.py --fit-target`.
 
 **Clipping** (`clip_stats`). Shadow and highlight clipping of any color result (a channel ≤ 2 or
-≥ 253) and how much of it the edit added. The app uses the same function for its clipping warning.
+≥ 253) and how much of it the edit added. The app's color-candidate filter uses it to drop any
+candidate that newly clips more than 5% before ranking; the clipping warning planned for the app
+should use the same function.
 
 ## Validation
 
