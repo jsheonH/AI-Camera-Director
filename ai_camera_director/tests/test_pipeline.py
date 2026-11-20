@@ -99,6 +99,8 @@ def test_mock_changes_when_choices_reverse(store):
 def test_no_model_fallback(store):
     im,b=scene(3); result=run_personalization(store,'new',im,b)
     assert all(t['fallback'] for t in result.tasks.values())
+    guidance=result.tasks['composition']['guidance']
+    assert guidance and guidance['summary'] and 0<=guidance['severity']<=1
     with pytest.raises(ValueError): store.record_evaluation('new',result.result_id,'color','baseline','personalized','baseline')
 
 

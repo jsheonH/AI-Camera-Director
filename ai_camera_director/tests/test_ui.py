@@ -32,6 +32,11 @@ def test_ui_full_integrated_flow(tmp_path,monkeypatch):
     assert not at.exception and not at.error
     at.radio(key='workspace').set_value('View results').run()
     assert not at.exception
+    assert any('Frame your next shot' in item.value for item in at.markdown)
+    at.radio(key='compare_task').set_value('color').run()
+    at.slider(key='color_strength').set_value(40).run()
+    assert not at.exception and not at.error
+    at.radio(key='compare_task').set_value('composition').run()
     at.radio(key='result_mode').set_value('Quick comparison').run()
     at.button(key='eval-A').click().run()
     assert not at.exception

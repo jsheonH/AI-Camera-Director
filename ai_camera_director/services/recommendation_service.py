@@ -2,9 +2,11 @@ from dataclasses import asdict
 from pathlib import Path
 import time
 import uuid
+from PIL import Image
 from candidates.images import image_id, save_image
 from schemas import ResultBundle
 from adapters import get_ranking_adapter, get_baseline_adapter, get_candidate_adapter
+from services.guidance_service import build_composition_guidance
 
 
 def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None):
@@ -44,13 +46,21 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                 winner=by_id[max(scores,key=lambda s:s.score).candidate_id]
         except Exception as error:
             fallback=True; reason=f'Model unavailable ({type(error).__name__}): {error}'
+        guidance=None
+        if task=='composition' and winner.subject_bbox is not None:
+            with Image.open(winner.image_path) as target_image:
+                target_size=target_image.size
+            guidance=asdict(build_composition_guidance(
+                bbox,winner.subject_bbox,image.size,target_size
+            ))
         tasks[task]={'baseline':asdict(baselines[task]),'personalized':asdict(winner),
                      'candidate_count':len(pool),'fallback':fallback,'fallback_reason':reason,
                      'model_version':model.get('version') if model else None,
                      'model_kind':model.get('kind') if model else None,
                      'baseline_label':baseline.label,
                      'candidate_label':candidate_adapter.label,
-                     'scores':[asdict(s) for s in scores]}
+                     'scores':[asdict(s) for s in scores],
+                     'guidance':guidance}
     result=ResultBundle(rid,user,sid,original,tasks,round((time.perf_counter()-start)*1000,1))
     storage.save_result(result)
     return result

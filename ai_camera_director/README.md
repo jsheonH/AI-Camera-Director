@@ -18,7 +18,7 @@ Open <http://127.0.0.1:8501>; use Ctrl+C to stop. The launcher creates `.venv`, 
 2. Repeat for color. Part B keeps its generic prior until six decisive choices exist.
 3. In **Upload**, choose a JPEG/PNG/WebP, take a camera photo, or use the sample. The app detects the main subject automatically; adjust the box only if needed.
 4. Generate results. Part A creates its crop templates and 23 CIELAB color candidates; Part B scores them separately.
-5. In **Compare**, inspect labeled outputs or record a blind baseline-vs-personalized choice.
+5. In **Compare**, follow the in-camera framing guidance, tune color strength from subtle to full, or record a blind baseline-vs-personalized choice.
 
 The sidebar exports all local records. When an official Part A session is active it also exports the Part A response CSV, including left/right assignment, response time, and timestamp.
 
