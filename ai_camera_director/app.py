@@ -6,59 +6,80 @@ import re
 import streamlit as st
 from storage import Storage
 from demo_data import seed_demo
-from adapters import get_ranking_adapter,get_baseline_adapter,get_candidate_adapter
+from adapters import get_ranking_adapter,get_baseline_adapter
 from part_a_import import import_part_a_session,part_a_response_csv
 from ui import preference_view,upload_view,results_view
+from ui import theme
 
-st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide')
-st.markdown('''<style>
-.block-container {max-width:1180px;padding-top:4rem;padding-bottom:3rem;}
-h1 {font-weight:700!important;letter-spacing:-1.8px!important;}
-[data-testid="stSidebar"] {border-right:1px solid #e6e6df;}
-[data-testid="stMetric"] {background:#eff1e8;padding:14px;border-radius:12px;}
-[data-testid="stImage"] img {border-radius:12px;}
-.eyebrow {color:#5a7056;font-size:12px;font-weight:700;letter-spacing:2px;margin-bottom:6px;}
-.hero-sub {font-size:18px;color:#627063;max-width:760px;margin-bottom:24px;}
-</style>''',unsafe_allow_html=True)
-root=Path(os.environ.get('DIRECTOR_DATA_DIR',Path(__file__).parent/'data'))
-store=Storage(root)
-repo_root=Path(__file__).resolve().parent.parent
-part_a_status=import_part_a_session(
-    store,repo_root,os.environ.get('DIRECTOR_PART_A_SESSION','p01')
+st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide',initial_sidebar_state='auto')
+theme.inject_theme()
+app_root=Path(__file__).resolve().parent
+repo_root=app_root.parent
+session_name=os.environ.get('DIRECTOR_PART_A_SESSION','p01')
+explicit_data_root=os.environ.get('DIRECTOR_DATA_DIR')
+official_sources=(
+    repo_root/'sessions_pilot'/f'{session_name}.json',
+    repo_root/'data'/'pairs_color.jsonl',
+    repo_root/'data'/'pairs_composition.jsonl',
+    repo_root/'data'/'render',
 )
+# Keep the real Part A pool isolated from the synthetic practice database.
+# An explicit data directory remains authoritative for tests and custom runs.
+if explicit_data_root:
+    root=Path(explicit_data_root)
+elif all(path.exists() for path in official_sources):
+    root=app_root/'data'/'official'
+else:
+    root=app_root/'data'
+store=Storage(root)
+import_part_a_session(store,repo_root,session_name)
 if not store.pairs() and os.environ.get('DIRECTOR_SEED_DEMO','1')=='1': seed_demo(store)
-ranker=get_ranking_adapter(store); baseline=get_baseline_adapter(); candidates=get_candidate_adapter()
+ranker=get_ranking_adapter(store); baseline=get_baseline_adapter()
 with st.sidebar:
-    st.markdown('### ◈ Camera Director')
-    st.caption('CIS 5810 · Milestone 1')
-    user=st.text_input('Local profile',value='joseph',max_chars=40,key='user_profile').strip()
+    st.markdown('<div class="cd-brand"><div class="cd-brand-mark">◈ Camera Director</div><div class="cd-brand-sub">Personal visual intelligence</div></div>',unsafe_allow_html=True)
+    user=st.text_input('Your profile',value='joseph',max_chars=40,key='user_profile').strip()
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}',user):
         st.error('Use 1–40 letters, digits, hyphens or underscores.'); st.stop()
-    st.caption('Local profile identifier, not an authenticated account.')
-    page=st.radio('Workspace',['1 · Preferences','2 · Upload','3 · Compare'],key='workspace')
+    st.caption('A private style profile on this device.')
+    composition_count=sum(c['winner'] is not None for c in store.choices(user,'composition'))
+    color_count=sum(c['winner'] is not None for c in store.choices(user,'color'))
+    composition_state=theme.profile_readiness(ranker,user,'composition',composition_count)
+    color_state=theme.profile_readiness(ranker,user,'color',color_count)
+    theme.sidebar_readiness(composition_state['label'],color_state['label'])
+    page=st.radio(
+        'Workspace',['Choose what you like','Try a photo','View results'],key='workspace',
+        format_func=lambda value:{
+            'Choose what you like':'Calibrate taste',
+            'Try a photo':'Direct a photo',
+            'View results':'Review results',
+        }[value],
+    )
     st.divider()
-    st.caption('INTEGRATION STATUS')
-    st.write(ranker.label)
-    st.caption(baseline.label)
-    st.caption(candidates.label)
-    if part_a_status['status']=='render-required':
-        st.warning('Part A metadata is connected; rebuild data/render to use its real A/B session.')
-    st.download_button('Export my records',json.dumps(store.export(user),indent=2),
-                       file_name=f'{user}-records.json',mime='application/json')
-    official_csv=part_a_response_csv(store,user)
-    if official_csv.count('\n')>1:
-        st.download_button('Export Part A response CSV',official_csv,
-                           file_name=f'responses_{user}.csv',mime='text/csv')
-    st.caption('All photos and choices stay in the local data folder. No cloud service is used by this app.')
-st.markdown('<div class="eyebrow">YOUR EYE. YOUR FRAME.</div>',unsafe_allow_html=True)
-st.title('A little more you. A better frame.')
-st.markdown('<div class="hero-sub">Teach the director what you like. Explore a new composition and color direction for your next photo.</div>',unsafe_allow_html=True)
-cols=st.columns(3)
-for col,task in zip(cols[:2],('composition','color')):
-    choices=store.choices(user,task)
-    col.metric(task.title()+' choices',sum(c['winner'] is not None for c in choices))
-cols[2].metric('Mode','Mock demo' if getattr(ranker,'kind',None)=='mock' else 'A + B connected')
-st.divider()
-if page=='1 · Preferences': preference_view.render(store,user,ranker)
-elif page=='2 · Upload': upload_view.render(store,user,ranker,baseline)
+    st.caption('Photos, choices and live frames stay on this device.')
+    st.download_button(
+        'Download my profile data',
+        json.dumps(store.export(user),indent=2,ensure_ascii=False),
+        file_name=f'camera-director-{user}.json',
+        mime='application/json',
+        key='export-profile-json',
+        width='stretch',
+    )
+    if any(pair.pair_id.startswith('part-a:') for pair in store.pairs()):
+        st.download_button(
+            'Download Part A responses',
+            part_a_response_csv(store,user),
+            file_name=f'camera-director-{user}-part-a.csv',
+            mime='text/csv',
+            key='export-part-a-csv',
+            width='stretch',
+        )
+hero_copy={
+    'Choose what you like':('CALIBRATE YOUR EYE','Your taste, translated.','Choose between controlled alternatives. The director learns the framing and color decisions that feel like you.'),
+    'Try a photo':('LIVE DIRECTION','Compose in motion.','Track the subject live or bring a photograph. Get a frame and finish shaped by your personal visual profile.'),
+    'View results':('PERSONAL CUT','See what your eye chose.','Compare the original, the standard rule and the version ranked for you—then tune the final finish.'),
+}
+theme.hero(*hero_copy[page])
+if page!='Try a photo': upload_view.cleanup_live_session()
+if page=='Choose what you like': preference_view.render(store,user,ranker)
+elif page=='Try a photo': upload_view.render(store,user,ranker,baseline)
 else: results_view.render(store,user)

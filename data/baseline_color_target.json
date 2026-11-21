@@ -1,0 +1,15 @@
+{
+ "space": "CIELAB (D65)",
+ "source": "neutral renders of the training photos (data/splits.json)",
+ "n_photos": 35,
+ "mean": [
+  47.429,
+  -0.056,
+  6.544
+ ],
+ "std": [
+  22.861,
+  6.746,
+  10.895
+ ]
+}

@@ -47,8 +47,12 @@ def test_pair_controls_and_crop_bounds(store):
 def test_color_preserves_geometry(store):
     im,_=scene(); variants=generate_color_candidates(im,image_id(im),store.root/'color-test')
     assert len(variants)==11
-    assert all(Image.open(c.image_path).size==im.size for c in variants)
-    assert len({Image.open(c.image_path).tobytes() for c in variants})>8
+    sizes=[]; rendered=[]
+    for candidate in variants:
+        with Image.open(candidate.image_path) as output:
+            sizes.append(output.size); rendered.append(output.tobytes())
+    assert all(size==im.size for size in sizes)
+    assert len(set(rendered))>8
 
 
 def test_models_persist_profiles_isolated(store):
@@ -99,6 +103,9 @@ def test_mock_changes_when_choices_reverse(store):
 def test_no_model_fallback(store):
     im,b=scene(3); result=run_personalization(store,'new',im,b)
     assert all(t['fallback'] for t in result.tasks.values())
+    assert all(t['source_subject_bbox']==list(map(float,b)) for t in result.tasks.values())
+    guidance=result.tasks['composition']['guidance']
+    assert guidance and guidance['summary'] and 0<=guidance['severity']<=1
     with pytest.raises(ValueError): store.record_evaluation('new',result.result_id,'color','baseline','personalized','baseline')
 
 

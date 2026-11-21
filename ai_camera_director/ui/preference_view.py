@@ -1,21 +1,33 @@
 import streamlit as st
 import time
-from services.preference_service import ordered_pair, pending_pairs
+from services.preference_service import ordered_pair, select_pending_pair
+from ui import theme
 
 
 def render(storage,user,ranker):
-    st.subheader('Find your photographic taste')
-    st.write('Choose the version you prefer. Composition and color are learned separately.')
+    theme.section('STYLE CALIBRATION','Show us what catches your eye','Pick instinctively. Each controlled comparison sharpens one part of your visual profile.')
     if any(p.pair_id.startswith('demo-') for p in storage.pairs()):
-        st.info('Synthetic practice set: 12 pairs per task. These illustrations test the interface, not model quality.')
-    task=st.radio('Preference track',['composition','color'],horizontal=True,
-                  format_func=lambda s:s.title(),key='preference_task')
-    choices=storage.choices(user,task); total=len(storage.pairs(task,'train'))
-    completed=len(choices); decisive=sum(c['winner'] is not None for c in choices)
-    st.progress(completed/max(total,1),text=f'{completed} / {total} answered · {decisive} choices · {completed-decisive} skipped')
-    pending=pending_pairs(storage,user,task)
-    if pending:
-        pair=pending[0]; left,right=ordered_pair(user,pair)
+        st.info('You’re viewing practice images. Your choices still let you try the full experience.')
+    task=st.radio('What would you like to tune?',['composition','color'],horizontal=True,
+                  format_func=lambda s:'Framing' if s=='composition' else 'Color',key='preference_task')
+    choices=storage.choices(user,task)
+    decisive=sum(c['winner'] is not None for c in choices)
+    readiness=theme.profile_readiness(ranker,user,task,decisive)
+    theme.status_grid([
+        ('Channel','Framing' if task=='composition' else 'Color'),
+        ('Decisive choices',decisive),
+        ('Profile',readiness['label']),
+    ])
+    saved_key=f'profile-saved:{user}:{task}'
+    if st.session_state.pop(saved_key,False):
+        st.success('Your preferences are ready. You can tune the other category or try a photo.')
+    st.progress(min(decisive/6,1.0),text=f'{min(decisive,6)} of 6 choices for a personal profile')
+    pair,selection=select_pending_pair(storage,user,task,ranker)
+    if pair:
+        left,right=ordered_pair(user,pair)
+        theme.pill('Adaptive question' if selection['mode']=='active' else 'Diversity-balanced question',
+                   'violet' if selection['mode']=='active' else 'cyan')
+        st.caption(selection['reason'])
         timer_key=f'pair-start:{user}:{pair.pair_id}'
         if timer_key not in st.session_state:
             st.session_state[timer_key]=time.perf_counter()
@@ -24,34 +36,32 @@ def render(storage,user,ranker):
         cols=st.columns(2)
         for col,cid,label in zip(cols,(left,right),('A','B')):
             with col:
+                theme.option_label(f'Option {label}')
                 st.image(storage.candidate(cid).image_path,width='stretch')
-                if st.button(f'Prefer {label}',key=f'choose-{label}',type='primary',width='stretch'):
+                if st.button('I prefer this',key=f'choose-{label}',type='primary',width='stretch'):
                     storage.record_choice(user,pair,left,right,cid,response_time())
                     del st.session_state[timer_key]
                     st.rerun()
-        if st.button('Skip this pair',width='stretch'):
+        if st.button('Neither / skip',width='stretch'):
             storage.record_choice(user,pair,left,right,None,response_time())
             del st.session_state[timer_key]
             st.rerun()
-        st.caption('Same source image in both options. Left/right order is randomized per profile and pair.')
+        st.caption('Both options come from the same photo, so you can focus on the difference.')
     else:
-        st.success('This track is complete. Fit your profile below, then try the other track or upload a photo.')
-    st.divider()
-    st.caption(f'Active engine: {ranker.label}')
-    if getattr(ranker,'kind',None)=='mock':
-        st.caption('Mock fitting needs 4 non-skipped choices to exercise the pipeline. This is not a research sample-size requirement.')
-    else:
-        st.caption('Part B activates personalization after 6 non-skipped choices; fewer choices use its generic prior.')
-    if st.button('Fit / update this preference profile',type='primary',disabled=decisive==0):
+        st.success('You’ve viewed every option in this set.')
+    theme.step('Lock in this channel')
+    ready_to_train=decisive>=6 and readiness['label']!='Ready'
+    if readiness['load_error']:
+        st.warning('We could not verify the saved profile. Save this channel again to repair it.')
+    elif readiness['label']=='Update needed':
+        st.info('You made new choices. Save your taste again to include them.')
+    elif not ready_to_train and readiness['label']=='Learning':
+        st.caption('Choose at least six options to create your personal style.')
+    if st.button('Save my taste',type='primary',disabled=not ready_to_train):
         try:
-            with st.spinner('Saving preference profile…'):
-                model=ranker.train_model(user,task)
-            st.success(f"Saved {model['version']} from {model['choice_count']} choices.")
+            with st.spinner('Learning your taste…'):
+                ranker.train_model(user,task)
+            st.session_state[saved_key]=True
+            st.rerun()
         except Exception as error:
-            st.error(str(error))
-    try: model=ranker.load_model(user,task)
-    except Exception as error: st.warning(str(error)); model=None
-    if model:
-        st.caption(f"Saved model: {model['version']} · {model['choice_count']} choices at fit time")
-        if model['choice_count']!=decisive:
-            st.warning('New choices are not included yet. Update your preference profile to use them.')
+            st.error(f'We could not save your preferences: {error}')

@@ -103,6 +103,7 @@
   "object__encadre_-zTzGkMsrG7I-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 0,
    "size": [
     3649,
     5444
@@ -113,6 +114,7 @@
   "object_alex-lian-B2NQLbiguak-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 1,
    "size": [
     6000,
     4000
@@ -123,6 +125,7 @@
   "object_anna-king-oj3huQcyQxA-unsplash": {
    "category": "object",
    "split": "test",
+   "index": 2,
    "size": [
     4000,
     6000
@@ -133,6 +136,7 @@
   "object_nir-himi-Nt0kcwN7-qI-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 3,
    "size": [
     3955,
     5933
@@ -143,6 +147,7 @@
   "object_ollie-singleton-JDLEJb0RG6s-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 4,
    "size": [
     3563,
     5325
@@ -153,6 +158,7 @@
   "object_pascal-debrunner-jQpD0W7762o-unsplash": {
    "category": "object",
    "split": "test",
+   "index": 5,
    "size": [
     6804,
     4536
@@ -163,6 +169,7 @@
   "object_rafael-peier-_03pu4Ejg5U-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 6,
    "size": [
     3471,
     5207
@@ -173,6 +180,7 @@
   "object_rafael-peier-_zndQL5GcTE-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 7,
    "size": [
     6000,
     4000
@@ -183,6 +191,7 @@
   "object_sayan-nath-SmR2A69YuI4-unsplash": {
    "category": "object",
    "split": "test",
+   "index": 8,
    "size": [
     2160,
     3840
@@ -193,6 +202,7 @@
   "object_sohan-rayguru-amB-6ZFl4_4-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 9,
    "size": [
     3507,
     5261
@@ -203,6 +213,7 @@
   "object_wenhao-ruan-FZquVjjq_Co-unsplash": {
    "category": "object",
    "split": "train",
+   "index": 10,
    "size": [
     2496,
     3744
@@ -210,19 +221,10 @@
    "sha1": "358dcb640875273c2cb2a31149491ab52b224a44",
    "has_box": true
   },
-  "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash": {
-   "category": "object",
-   "split": "train",
-   "size": [
-    6192,
-    4128
-   ],
-   "sha1": "c0b9dc06e26662957c85e79ca2579989318e3e0b",
-   "has_box": true
-  },
   "object_yunus-tug-hQAyTS-7nng-unsplash": {
    "category": "object",
    "split": "test",
+   "index": 12,
    "size": [
     6336,
     9504
@@ -233,6 +235,7 @@
   "portrait_alina-chernovolova--g6mjbJ-En4-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 13,
    "size": [
     6181,
     3477
@@ -243,6 +246,7 @@
   "portrait_alina-chernovolova-43CXmTRRKOw-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 14,
    "size": [
     3648,
     4560
@@ -253,6 +257,7 @@
   "portrait_ari-shojaei-jz7iKrI_BxI-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 15,
    "size": [
     3444,
     4305
@@ -263,6 +268,7 @@
   "portrait_artyom-lv-irvFQAcc7es-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 16,
    "size": [
     3685,
     5444
@@ -273,6 +279,7 @@
   "portrait_ben-iwara-3DUGrRw16rU-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 17,
    "size": [
     4000,
     6000
@@ -283,6 +290,7 @@
   "portrait_bin-thieu-XZIvOrfQR_E-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 18,
    "size": [
     3992,
     6000
@@ -293,6 +301,7 @@
   "portrait_centre-for-ageing-better-IxacjtwPdGM-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 19,
    "size": [
     5792,
     8688
@@ -303,6 +312,7 @@
   "portrait_christian-agbede-htqD33SnKfM-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 20,
    "size": [
     2624,
     3936
@@ -313,6 +323,7 @@
   "portrait_christian-agbede-kXbrcAoiBIw-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 21,
    "size": [
     2883,
     4325
@@ -323,6 +334,7 @@
   "portrait_deny-hill-kXxsulvHanM-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 22,
    "size": [
     3379,
     5069
@@ -333,6 +345,7 @@
   "portrait_dwayne-joe-yfMQXjJCcCU-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 23,
    "size": [
     2624,
     3936
@@ -343,6 +356,7 @@
   "portrait_grace-anne-bobadilla-SL8UPMD3j1M-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 24,
    "size": [
     2433,
     3637
@@ -353,6 +367,7 @@
   "portrait_grace-anne-bobadilla-dV-hZYjnmtk-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 25,
    "size": [
     4000,
     6000
@@ -363,6 +378,7 @@
   "portrait_haoli-chen-9hS7B6cZKK8-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 26,
    "size": [
     2582,
     3649
@@ -373,6 +389,7 @@
   "portrait_helena-lopes-KSUNRt2PdfY-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 27,
    "size": [
     3648,
     5472
@@ -383,6 +400,7 @@
   "portrait_jimmy-chang-Crwm9q2lHus-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 28,
    "size": [
     4160,
     6240
@@ -393,6 +411,7 @@
   "portrait_john-rodriguez-dzMc7xHIgcY-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 29,
    "size": [
     5224,
     7629
@@ -403,6 +422,7 @@
   "portrait_konrad-nowacki-gB_rLvC70M4-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 30,
    "size": [
     7952,
     5304
@@ -413,6 +433,7 @@
   "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 31,
    "size": [
     8401,
     13442
@@ -423,6 +444,7 @@
   "portrait_long-chung-xhMlQhZgkXY-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 32,
    "size": [
     5152,
     7728
@@ -433,6 +455,7 @@
   "portrait_niklas-konig-akh4zk1pHa8-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 33,
    "size": [
     6000,
     4000
@@ -443,6 +466,7 @@
   "portrait_praveen-maleesha-YY33ZgPKl3o-unsplash": {
    "category": "portrait",
    "split": "train",
+   "index": 34,
    "size": [
     5304,
     7952
@@ -453,6 +477,7 @@
   "portrait_tommao-wang-bqcnvW_KVi4-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 35,
    "size": [
     3984,
     5976
@@ -463,6 +488,7 @@
   "portrait_tony-saiko-Eu5o2E99asQ-unsplash": {
    "category": "portrait",
    "split": "test",
+   "index": 36,
    "size": [
     3367,
     5051
@@ -473,6 +499,7 @@
   "travel_anastase-maragos-8VhiDPkIVm0-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 37,
    "size": [
     4590,
     6882
@@ -483,6 +510,7 @@
   "travel_anuja-kulkarni-VU7kbRqPP8A-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 38,
    "size": [
     4492,
     6774
@@ -493,6 +521,7 @@
   "travel_chris-weiher-DLc4F-Lz6Sg-unsplash": {
    "category": "travel",
    "split": "test",
+   "index": 39,
    "size": [
     3004,
     3996
@@ -503,6 +532,7 @@
   "travel_denis-gorbuleac-c5LVlRruKBg-unsplash": {
    "category": "travel",
    "split": "test",
+   "index": 40,
    "size": [
     8376,
     5584
@@ -513,6 +543,7 @@
   "travel_emmanuel-black-wYQoFUNL0pA-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 41,
    "size": [
     3944,
     4930
@@ -523,6 +554,7 @@
   "travel_fatih-beki-xP8aqT29EC4-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 42,
    "size": [
     4416,
     2944
@@ -533,6 +565,7 @@
   "travel_fumiaki-hayashi-N-Wz2eslTXk-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 43,
    "size": [
     3816,
     5724
@@ -543,6 +576,7 @@
   "travel_godspower-abdulahi-frgc47WGpZ0-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 44,
    "size": [
     3456,
     5184
@@ -553,6 +587,7 @@
   "travel_kashish-lamba-xx-3GeQqh7c-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 45,
    "size": [
     4074,
     6240
@@ -563,6 +598,7 @@
   "travel_lukas-konvica-0bnd8yhlw7A-unsplash": {
    "category": "travel",
    "split": "test",
+   "index": 46,
    "size": [
     4672,
     7008
@@ -573,6 +609,7 @@
   "travel_rafael-peier-ArvaIHNrTfo-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 47,
    "size": [
     3694,
     5541
@@ -583,6 +620,7 @@
   "travel_viktorija-demjanenko-htl8pkkaJGU-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 48,
    "size": [
     6730,
     5051
@@ -593,6 +631,7 @@
   "travel_willian-justen-de-vasconcellos-zEKsbIwd-0A-unsplash": {
    "category": "travel",
    "split": "test",
+   "index": 49,
    "size": [
     5535,
     3690
@@ -603,6 +642,7 @@
   "travel_yasin-onus-MIcohAqKrbA-unsplash": {
    "category": "travel",
    "split": "train",
+   "index": 50,
    "size": [
     6000,
     4000
@@ -613,16 +653,16 @@
  },
  "tasks": {
   "color": {
-   "n_pairs": 1439,
+   "n_pairs": 1422,
    "pairs_per_factor": {
-    "exposure": 224,
-    "contrast": 212,
-    "saturation": 271,
-    "temperature": 293,
-    "tint": 297,
-    "fade": 142
+    "exposure": 221,
+    "contrast": 209,
+    "saturation": 268,
+    "temperature": 292,
+    "tint": 291,
+    "fade": 141
    },
-   "n_skipped": 244,
+   "n_skipped": 228,
    "skipped": [
     {
      "task": "color",
@@ -965,102 +1005,6 @@
      "photo_id": "object_wenhao-ruan-FZquVjjq_Co-unsplash",
      "template_id": "contrast_tail",
      "reason": "level(s) [1, 2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "exposure_+0v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "exposure_+0v+2",
-     "reason": "level(s) [2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "exposure_-1v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "contrast_+0v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "contrast_+0v+2",
-     "reason": "level(s) [2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "contrast_-1v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "saturation_+0v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "saturation_+0v+2",
-     "reason": "level(s) [2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "saturation_-1v+1",
-     "reason": "level(s) [1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "temperature_+0v+1",
-     "reason": "sides too similar (mean dE00 1.98 < 2.0)"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "temperature_+0v-1",
-     "reason": "level(s) [-1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "temperature_+0v-2",
-     "reason": "level(s) [-2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "temperature_-1v+1",
-     "reason": "level(s) [-1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "temperature_tail",
-     "reason": "level(s) [-2, -1] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "fade_+0v+2",
-     "reason": "level(s) [2] clip >5.0% more pixels than the original"
-    },
-    {
-     "task": "color",
-     "photo_id": "object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash",
-     "template_id": "fade_+1v+2",
-     "reason": "level(s) [2] clip >5.0% more pixels than the original"
     },
     {
      "task": "color",
@@ -2091,13 +2035,13 @@
    ]
   },
   "composition": {
-   "n_pairs": 360,
+   "n_pairs": 326,
    "pairs_per_factor": {
-    "zoom": 126,
-    "shift_x": 110,
-    "shift_y": 124
+    "zoom": 116,
+    "shift_x": 97,
+    "shift_y": 113
    },
-   "n_skipped": 99,
+   "n_skipped": 124,
    "skipped": [
     {
      "task": "composition",
@@ -2348,8 +2292,14 @@
     {
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
+     "template_id": "zoom_1v0.85",
+     "reason": "crop infeasible at level(s) [0.85] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "zoom_0.85v0.7",
-     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [0.85, 0.7] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2385,19 +2335,55 @@
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "shift_y_0v0.07",
-     "reason": "crop infeasible at level(s) [0.0] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [0.0, 0.07] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
      "photo_id": "portrait_ben-iwara-3DUGrRw16rU-unsplash",
      "template_id": "shift_y_-0.07v0.07",
-     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.07, 0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.0, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
      "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
      "template_id": "shift_y_-0.07v0",
-     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.07, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_bin-thieu-XZIvOrfQR_E-unsplash",
+     "template_id": "shift_y_0v0.07",
+     "reason": "crop infeasible at level(s) [0.0] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2440,6 +2426,18 @@
      "photo_id": "portrait_grace-anne-bobadilla-dV-hZYjnmtk-unsplash",
      "template_id": "shift_x_-0.1v0.1",
      "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2452,6 +2450,96 @@
      "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
      "template_id": "shift_x_-0.1v0.1",
      "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_helena-lopes-KSUNRt2PdfY-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_john-rodriguez-dzMc7xHIgcY-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "zoom_0.85v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "zoom_1v0.7",
+     "reason": "crop infeasible at level(s) [0.7] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_0v0.1",
+     "reason": "crop infeasible at level(s) [0.0, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_x_-0.1v0.1",
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_-0.07v0",
+     "reason": "crop infeasible at level(s) [-0.07, 0.0] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_0v0.07",
+     "reason": "crop infeasible at level(s) [0.0, 0.07] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_konrad-nowacki-gB_rLvC70M4-unsplash",
+     "template_id": "shift_y_-0.07v0.07",
+     "reason": "crop infeasible at level(s) [-0.07, 0.07] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",
@@ -2468,6 +2556,12 @@
     {
      "task": "composition",
      "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
+     "template_id": "shift_x_-0.1v0",
+     "reason": "crop infeasible at level(s) [-0.1] (leaves frame, clips head box, or needs upscaling)"
+    },
+    {
+     "task": "composition",
+     "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
      "template_id": "shift_x_0v0.1",
      "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
     },
@@ -2475,7 +2569,7 @@
      "task": "composition",
      "photo_id": "portrait_lena-krieg-QL9ZIA0e3Ik-unsplash",
      "template_id": "shift_x_-0.1v0.1",
-     "reason": "crop infeasible at level(s) [0.1] (leaves frame, clips head box, or needs upscaling)"
+     "reason": "crop infeasible at level(s) [-0.1, 0.1] (leaves frame, clips head box, or needs upscaling)"
     },
     {
      "task": "composition",

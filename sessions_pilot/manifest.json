@@ -1,7 +1,7 @@
 {
  "settings": {
   "data": "data",
-  "out": "sessions_pilot2",
+  "out": "sessions_pilot",
   "n_users": 2,
   "prefix": "p",
   "n_dense": 0,
@@ -13,8 +13,8 @@
   "seed": 0
  },
  "pool_sha1": {
-  "color": "5c3e506f4a514b4863e03807c0983c3387743138",
-  "composition": "73f3e0ee7b8f7df4bdaa594a1e72a0ee260a6c56"
+  "color": "820ec13feb3f81ccec7949ab5109c31ee0b3e897",
+  "composition": "c82df4ac994409c37980aaf88a24cb35432580ec"
  },
  "per_photo_cap": {
   "color": {
@@ -28,33 +28,33 @@
  },
  "core_pair_ids": {
   "color": [
-   "col__portrait_alina-chernovolova--g6mjbJ-En4-unsplash__contrast_tail",
-   "col__portrait_christian-agbede-kXbrcAoiBIw-unsplash__contrast_+0v-1",
-   "col__portrait_alina-chernovolova-43CXmTRRKOw-unsplash__exposure_+0v+1",
-   "col__object_wolfgang-hasselmann-hVEJiO3qGvQ-unsplash__exposure_+0v-1",
-   "col__travel_godspower-abdulahi-frgc47WGpZ0-unsplash__fade_+0v+1",
-   "col__portrait_bin-thieu-XZIvOrfQR_E-unsplash__fade_+0v+2",
-   "col__travel_yasin-onus-MIcohAqKrbA-unsplash__saturation_tail",
-   "col__portrait_john-rodriguez-dzMc7xHIgcY-unsplash__saturation_+0v-1",
+   "col__travel_anastase-maragos-8VhiDPkIVm0-unsplash__contrast_+0v+2",
+   "col__travel_fatih-beki-xP8aqT29EC4-unsplash__contrast_+0v-2",
+   "col__travel_rafael-peier-ArvaIHNrTfo-unsplash__exposure_-1v+1",
+   "col__travel_fumiaki-hayashi-N-Wz2eslTXk-unsplash__exposure_+0v-2",
+   "col__portrait_john-rodriguez-dzMc7xHIgcY-unsplash__fade_+0v+2",
+   "col__portrait_alina-chernovolova--g6mjbJ-En4-unsplash__fade_+0v+1",
+   "col__portrait_praveen-maleesha-YY33ZgPKl3o-unsplash__saturation_+0v-1",
+   "col__travel_kashish-lamba-xx-3GeQqh7c-unsplash__saturation_+0v-2",
    "col__object_rafael-peier-_zndQL5GcTE-unsplash__temperature_+0v+2",
-   "col__portrait_niklas-konig-akh4zk1pHa8-unsplash__tint_+0v-2"
+   "col__object__encadre_-zTzGkMsrG7I-unsplash__tint_tail"
   ],
   "composition": [
-   "comp__portrait_konrad-nowacki-gB_rLvC70M4-unsplash__shift_x_-0.1v0.1",
-   "comp__portrait_niklas-konig-akh4zk1pHa8-unsplash__shift_x_-0.1v0",
-   "comp__portrait_john-rodriguez-dzMc7xHIgcY-unsplash__shift_x_0v0.1",
-   "comp__portrait_artyom-lv-irvFQAcc7es-unsplash__shift_x_-0.1v0.1",
-   "comp__portrait_alina-chernovolova-43CXmTRRKOw-unsplash__shift_y_-0.07v0.07",
-   "comp__portrait_christian-agbede-kXbrcAoiBIw-unsplash__shift_y_0v0.07",
-   "comp__portrait_jimmy-chang-Crwm9q2lHus-unsplash__shift_y_-0.07v0",
-   "comp__travel_anastase-maragos-8VhiDPkIVm0-unsplash__zoom_1v0.7",
-   "comp__portrait_ari-shojaei-jz7iKrI_BxI-unsplash__zoom_1v0.85",
-   "comp__travel_fatih-beki-xP8aqT29EC4-unsplash__zoom_0.85v0.7"
+   "comp__travel_fatih-beki-xP8aqT29EC4-unsplash__shift_x_0v0.1",
+   "comp__portrait_deny-hill-kXxsulvHanM-unsplash__shift_x_-0.1v0.1",
+   "comp__portrait_praveen-maleesha-YY33ZgPKl3o-unsplash__shift_x_-0.1v0",
+   "comp__portrait_centre-for-ageing-better-IxacjtwPdGM-unsplash__shift_x_0v0.1",
+   "comp__travel_kashish-lamba-xx-3GeQqh7c-unsplash__shift_y_0v0.07",
+   "comp__object_sohan-rayguru-amB-6ZFl4_4-unsplash__shift_y_-0.07v0.07",
+   "comp__object_alex-lian-B2NQLbiguak-unsplash__shift_y_-0.07v0",
+   "comp__portrait_artyom-lv-irvFQAcc7es-unsplash__zoom_1v0.7",
+   "comp__travel_anastase-maragos-8VhiDPkIVm0-unsplash__zoom_0.85v0.7",
+   "comp__object_rafael-peier-_03pu4Ejg5U-unsplash__zoom_1v0.85"
   ]
  },
  "train_pairs_used": {
-  "color": "70/1002",
-  "composition": "64/233"
+  "color": "70/985",
+  "composition": "65/200"
  },
  "users": [
   {
@@ -63,11 +63,11 @@
    "first_task": "color",
    "color_pairs": 40,
    "color_repeats": 2,
-   "color_photos": 36,
+   "color_photos": 35,
    "color_max_per_photo": 2,
    "composition_pairs": 40,
    "composition_repeats": 2,
-   "composition_photos": 33,
+   "composition_photos": 30,
    "composition_max_per_photo": 2
   },
   {
@@ -76,11 +76,11 @@
    "first_task": "composition",
    "composition_pairs": 40,
    "composition_repeats": 2,
-   "composition_photos": 33,
+   "composition_photos": 30,
    "composition_max_per_photo": 2,
    "color_pairs": 40,
    "color_repeats": 2,
-   "color_photos": 36,
+   "color_photos": 35,
    "color_max_per_photo": 2
   }
  ]
