@@ -58,6 +58,7 @@ def _live_capture(user):
         return _process_live_frame(tracker,frame)
 
     st.caption('Live video stays in memory. A photo is retained in this session only when you choose “Use current frame.”')
+    st.info('Click START below, then allow camera access in your browser. Keep this page on localhost (127.0.0.1).')
     context=webrtc_streamer(
         key='live-director-stream',
         mode=WebRtcMode.SENDRECV,
@@ -66,6 +67,11 @@ def _live_capture(user):
         async_processing=True,
         on_video_ended=tracker.reset,
     )
+    with st.expander('Camera did not start?'):
+        st.markdown(
+            'Allow camera access for **127.0.0.1**, close any app already using the camera, '
+            'then refresh this page. You can also use **Use camera** above to capture a still frame.'
+        )
     playing=bool(context and context.state.playing)
     if playing:
         st.session_state['_live_was_playing']=True

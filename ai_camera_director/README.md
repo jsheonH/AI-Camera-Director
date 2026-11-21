@@ -10,7 +10,24 @@ This local Streamlit app now runs the team's full path:
 ./run.command
 ```
 
-Open <http://127.0.0.1:8501>; use Ctrl+C to stop. The launcher creates `.venv`, installs pinned-compatible dependencies, and binds only to localhost.
+Open <http://127.0.0.1:8501>; use Ctrl+C to stop. Do not open `app.py` or an HTML file directly. The launcher creates `.venv`, installs pinned-compatible dependencies, and binds only to localhost.
+
+For a manual launch:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+### Use Live Director
+
+1. Open **Direct a photo**, select **Live director**, and click **START**.
+2. Allow camera access for `127.0.0.1` in the browser. Camera access works on localhost; a plain remote HTTP address will be blocked by browsers.
+3. Wait for the cyan tracking box and guidance, then click **Use current frame**.
+4. Confirm the detected subject and generate the personalized results.
+
+If the video panel does not load, stop the server with Ctrl+C and rerun `./run.command`; the launcher repairs mismatched Streamlit/WebRTC versions. Refresh the tab after allowing camera access, close other camera apps, or use **Use camera** as the still-photo fallback.
 
 ## Demo flow
 
@@ -36,7 +53,7 @@ Runtime state lives in `data/` by default and is ignored by Git. Set `DIRECTOR_D
 
 The app corrects EXIF orientation, composites transparency on white, limits uploads to 20 MB, resizes working images to a 1600 px long edge, and rejects images below 128 px. Camera capture uses the browser's local camera permission. **Live director** re-detects the subject at bounded intervals and uses forward/backward Lucas–Kanade optical flow between detections; it keeps frames in memory and retains only the frame the user explicitly selects for the current session. Leaving the capture page clears live tracker state. Subject detection prefers Part B's YOLO model when local weights are available, then falls back to portrait-aware face detection, general foreground segmentation, and a safe editable box. Set `DIRECTOR_YOLO_MODEL` to a local YOLO weights file to enable the Part B detector without a network download.
 
-The application currently runs on Python 3.9, so live video pins `streamlit-webrtc==0.47.9`, the compatible non-yanked release. `requirements-lock.txt` records its tested PyAV/aiortc dependency set.
+The application currently runs on Python 3.9, so live video pins `streamlit-webrtc==0.63.11`, the final release line that supports Python 3.9, together with `streamlit==1.50.0`. This combination includes the newer custom-component callback path needed by the current UI. `requirements-lock.txt` records the complete tested dependency set.
 
 ### Optional YOLO detector
 

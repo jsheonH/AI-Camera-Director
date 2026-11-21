@@ -13,12 +13,26 @@ from ui import theme
 
 st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide',initial_sidebar_state='auto')
 theme.inject_theme()
-root=Path(os.environ.get('DIRECTOR_DATA_DIR',Path(__file__).parent/'data'))
-store=Storage(root)
-repo_root=Path(__file__).resolve().parent.parent
-import_part_a_session(
-    store,repo_root,os.environ.get('DIRECTOR_PART_A_SESSION','p01')
+app_root=Path(__file__).resolve().parent
+repo_root=app_root.parent
+session_name=os.environ.get('DIRECTOR_PART_A_SESSION','p01')
+explicit_data_root=os.environ.get('DIRECTOR_DATA_DIR')
+official_sources=(
+    repo_root/'sessions_pilot'/f'{session_name}.json',
+    repo_root/'data'/'pairs_color.jsonl',
+    repo_root/'data'/'pairs_composition.jsonl',
+    repo_root/'data'/'render',
 )
+# Keep the real Part A pool isolated from the synthetic practice database.
+# An explicit data directory remains authoritative for tests and custom runs.
+if explicit_data_root:
+    root=Path(explicit_data_root)
+elif all(path.exists() for path in official_sources):
+    root=app_root/'data'/'official'
+else:
+    root=app_root/'data'
+store=Storage(root)
+import_part_a_session(store,repo_root,session_name)
 if not store.pairs() and os.environ.get('DIRECTOR_SEED_DEMO','1')=='1': seed_demo(store)
 ranker=get_ranking_adapter(store); baseline=get_baseline_adapter()
 with st.sidebar:

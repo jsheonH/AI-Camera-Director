@@ -1,6 +1,8 @@
-streamlit>=1.50,<2
+# 0.63.11 is the final streamlit-webrtc line with Python 3.9 support and
+# includes the component callback fixes required by Streamlit 1.50.
+streamlit>=1.50,<1.51
 Pillow>=10,<13
 numpy>=2,<3
 scipy>=1.13,<2
 opencv-python-headless>=4.10,<5
-streamlit-webrtc==0.47.9
+streamlit-webrtc==0.63.11
