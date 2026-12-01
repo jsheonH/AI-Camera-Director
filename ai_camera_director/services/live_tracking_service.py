@@ -69,7 +69,9 @@ def live_framing_guidance(bbox, width: int, height: int) -> str:
     subject_area = (right - left) * (bottom - top) / (width * height)
     if subject_area > 0.55:
         return "Step back to include more background."
-    return "Hold steady — the framing is aligned."
+    # OpenCV's built-in Hershey fonts only support ASCII. Keep this overlay
+    # ASCII-only so punctuation is not rendered as question marks in video.
+    return "Hold steady - the framing is aligned."
 
 
 class LiveSubjectTracker:
@@ -82,11 +84,13 @@ class LiveSubjectTracker:
         min_points: int = 6,
         max_jump_ratio: float = 0.22,
         min_redetect_gap: int = 4,
+        guidance_provider=None,
     ):
         if (redetect_interval < 1 or min_points < 1 or min_redetect_gap < 1
                 or not 0 < max_jump_ratio <= 1):
             raise ValueError("invalid live tracker configuration")
         self._detector = detector
+        self.guidance_provider = guidance_provider
         self.redetect_interval = redetect_interval
         self.min_points = min_points
         self.max_jump_ratio = max_jump_ratio
@@ -96,6 +100,8 @@ class LiveSubjectTracker:
 
     def reset(self) -> None:
         with getattr(self, "_lock", threading.RLock()):
+            if self.guidance_provider is not None and hasattr(self.guidance_provider, 'reset'):
+                self.guidance_provider.reset()
             self._previous_gray = None
             self._points = None
             self._bbox = None
@@ -246,6 +252,14 @@ class LiveSubjectTracker:
             self._frame_count += 1
             height, width = gray.shape
             self._guidance = live_framing_guidance(self._bbox, width, height)
+            if self.guidance_provider is not None:
+                try:
+                    self._guidance = self.guidance_provider(rgb, self._bbox)
+                except Exception:
+                    LOGGER.exception('Personal live guidance failed')
+                    self._guidance = 'Standard fallback: ' + self._guidance
+            else:
+                self._guidance = 'Standard: ' + self._guidance
             finished = time.perf_counter()
             self._latency_ms = round((finished - started) * 1000, 1)
             if self._last_finished is not None and finished > self._last_finished:

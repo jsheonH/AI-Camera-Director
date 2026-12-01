@@ -38,17 +38,33 @@ def cleanup_live_session():
         st.session_state.pop(key,None)
 
 
-def _live_capture(user):
+def _live_capture(user, ranker=None):
+    from services.live_preference_service import LivePreferenceGuidance
+    metadata = None
+    try:
+        metadata = ranker.load_model(user, 'composition') if ranker else None
+    except Exception:
+        st.warning('Your saved framing profile could not be loaded. Standard guidance is active.')
+    version = metadata.get('version') if metadata and metadata.get('is_personalized') else None
+    owner = (user, version)
     owner_key='_live_tracker_owner'
     tracker_key='_live_tracker'
     capture_key='_live_capture'
-    if st.session_state.get(owner_key)!=user or not isinstance(st.session_state.get(tracker_key),LiveSubjectTracker):
+    if st.session_state.get(owner_key)!=owner or not isinstance(st.session_state.get(tracker_key),LiveSubjectTracker):
         old=st.session_state.get(tracker_key)
         if isinstance(old,LiveSubjectTracker): old.reset()
-        st.session_state[owner_key]=user
-        st.session_state[tracker_key]=LiveSubjectTracker()
+        provider = None
+        if version:
+            try:
+                provider = LivePreferenceGuidance(metadata)
+            except Exception:
+                st.warning('Personal guidance is unavailable. Standard framing is active.')
+        st.session_state[owner_key]=owner
+        st.session_state[tracker_key]=LiveSubjectTracker(
+            guidance_provider=provider, redetect_interval=45, min_redetect_gap=15)
         st.session_state.pop(capture_key,None)
     tracker=st.session_state[tracker_key]
+    st.caption('Personalized live framing - using your saved taste' if tracker.guidance_provider else 'Standard live framing - save your framing taste to personalize')
 
     if not LIVE_VIDEO_AVAILABLE:
         st.warning('Live director is unavailable. Install the project requirements, or use the still camera.')
@@ -63,7 +79,11 @@ def _live_capture(user):
         key='live-director-stream',
         mode=WebRtcMode.SENDRECV,
         video_frame_callback=video_frame_callback,
-        media_stream_constraints={'video':True,'audio':False},
+        media_stream_constraints={'video':{
+            'width':{'ideal':640,'max':960},
+            'height':{'ideal':480,'max':720},
+            'frameRate':{'ideal':15,'max':20},
+        },'audio':False},
         async_processing=True,
         on_video_ended=tracker.reset,
     )
@@ -107,7 +127,7 @@ def render(storage,user,ranker,baseline):
     elif source=='Use camera':
         uploaded=st.camera_input('Take a photo',key='camera_photo')
     elif source=='Live director':
-        captured=_live_capture(user)
+        captured=_live_capture(user,ranker)
     if source=='Demo image':
         image,default_box=scene(3)
         method='curated demo box'; confidence=1.0
