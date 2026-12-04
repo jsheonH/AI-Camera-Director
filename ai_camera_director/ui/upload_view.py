@@ -78,19 +78,33 @@ def _live_capture(user, ranker=None):
     st.caption('Live video stays in memory. A photo is retained in this session only when you choose “Use current frame.”')
     st.info('Tap START and allow camera access. On a phone, open the HTTPS site directly in Safari or Chrome.')
     try:
-        rtc_configuration=json.loads(os.environ.get('DIRECTOR_RTC_CONFIG','{"iceServers":[]}'))
+        configured=os.environ.get('DIRECTOR_RTC_CONFIG')
+        if not configured:
+            try:
+                configured=st.secrets.get('DIRECTOR_RTC_CONFIG')
+            except FileNotFoundError:
+                configured=None
+        rtc_configuration=json.loads(configured) if configured else {
+            'iceServers':[{'urls':['stun:stun.l.google.com:19302']}]}
         if not isinstance(rtc_configuration,dict) or not isinstance(rtc_configuration.get('iceServers',[]),list):
             raise ValueError('Invalid RTC configuration')
     except (ValueError,TypeError):
         st.error('Live camera connection is not configured correctly. You can still upload or take a photo.')
         return st.session_state.get(capture_key)
+    has_turn=any(
+        str(url).startswith(('turn:','turns:'))
+        for server in rtc_configuration.get('iceServers',[])
+        for url in ([server.get('urls')] if isinstance(server.get('urls'),str) else server.get('urls',[])))
+    if os.environ.get('DIRECTOR_HOSTED')=='1' and not has_turn:
+        st.caption('Live connection is network-dependent. If START cannot connect, the app owner needs to configure a TURN relay.')
+    camera=st.radio('Live camera',['Rear camera','Front camera'],horizontal=True,key='live_camera_direction')
     context=webrtc_streamer(
-        key='live-director-stream',
+        key='live-director-stream-'+('rear' if camera=='Rear camera' else 'front'),
         mode=WebRtcMode.SENDRECV,
         rtc_configuration=rtc_configuration,
         video_frame_callback=video_frame_callback,
         media_stream_constraints={'video':{
-            'facingMode':{'ideal':'environment'},
+            'facingMode':{'ideal':'environment' if camera=='Rear camera' else 'user'},
             'width':{'ideal':640,'max':960},
             'height':{'ideal':480,'max':720},
             'frameRate':{'ideal':15,'max':20},

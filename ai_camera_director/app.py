@@ -101,7 +101,7 @@ hero_copy={
 if hosted:
     page=st.radio('Navigate',['Choose what you like','Try a photo','View results'],horizontal=True,key='mobile_workspace')
     st.caption('Photos are uploaded to the server for processing. This is a temporary demo session; download your results before leaving.')
-    hero_copy['Try a photo']=('PHOTO STUDIO','Make the photo yours.','Take or upload a photo, confirm your subject, and discover your personal framing and color.')
+    hero_copy['Try a photo']=('AI DIRECTOR','Compose with your taste.','Get live framing guidance, capture a frame, or upload a photo for personalized framing and color.')
 theme.hero(*hero_copy[page])
 if page!='Try a photo': upload_view.cleanup_live_session()
 if page=='Choose what you like': preference_view.render(store,user,ranker)
