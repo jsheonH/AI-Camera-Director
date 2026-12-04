@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import re
+import uuid
 import streamlit as st
 from storage import Storage
 from demo_data import seed_demo
@@ -13,6 +14,15 @@ from ui import theme
 
 st.set_page_config(page_title='Camera Director',page_icon='◈',layout='wide',initial_sidebar_state='auto')
 theme.inject_theme()
+st.markdown('''<style>
+@media(max-width: 768px){
+ .block-container{padding:1rem .8rem 3rem!important;}
+ button{min-height:48px!important;}
+ [data-testid="stHorizontalBlock"]{flex-wrap:wrap;}
+ [data-testid="stColumn"]{min-width: min(100%, 280px)!important;flex:1 1 100%!important;}
+ h1{font-size:2rem!important;}
+}
+</style>''',unsafe_allow_html=True)
 app_root=Path(__file__).resolve().parent
 repo_root=app_root.parent
 session_name=os.environ.get('DIRECTOR_PART_A_SESSION','p01')
@@ -32,15 +42,25 @@ elif all(path.exists() for path in official_sources):
 else:
     root=app_root/'data'
 store=Storage(root)
-import_part_a_session(store,repo_root,session_name)
+pair_status=import_part_a_session(store,repo_root,session_name)
+if os.environ.get('DIRECTOR_HOSTED')=='1' and not store.pairs():
+    st.error('The photo comparison library is unavailable. Please contact the demo owner.')
+    st.stop()
 if not store.pairs() and os.environ.get('DIRECTOR_SEED_DEMO','1')=='1': seed_demo(store)
 ranker=get_ranking_adapter(store); baseline=get_baseline_adapter()
 with st.sidebar:
     st.markdown('<div class="cd-brand"><div class="cd-brand-mark">◈ Camera Director</div><div class="cd-brand-sub">Personal visual intelligence</div></div>',unsafe_allow_html=True)
-    user=st.text_input('Your profile',value='joseph',max_chars=40,key='user_profile').strip()
+    hosted=os.environ.get('DIRECTOR_HOSTED','0')=='1'
+    if hosted:
+        if '_private_profile' not in st.session_state:
+            st.session_state['_private_profile']=uuid.uuid4().hex
+        user=st.session_state['_private_profile']
+        st.caption('Your private session. Export your data before closing this session.')
+    else:
+        user=st.text_input('Your profile',value='joseph',max_chars=40,key='user_profile').strip()
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}',user):
         st.error('Use 1–40 letters, digits, hyphens or underscores.'); st.stop()
-    st.caption('A private style profile on this device.')
+    st.caption('Your style profile for this session.' if hosted else 'A local style profile.')
     composition_count=sum(c['winner'] is not None for c in store.choices(user,'composition'))
     color_count=sum(c['winner'] is not None for c in store.choices(user,'color'))
     composition_state=theme.profile_readiness(ranker,user,'composition',composition_count)
@@ -55,7 +75,7 @@ with st.sidebar:
         }[value],
     )
     st.divider()
-    st.caption('Photos, choices and live frames stay on this device.')
+    st.caption('Photos and choices are processed on the server. Live video is transmitted for processing; only selected frames are saved.' if hosted else 'Photos and choices are processed on this computer.')
     st.download_button(
         'Download my profile data',
         json.dumps(store.export(user),indent=2,ensure_ascii=False),
@@ -78,6 +98,10 @@ hero_copy={
     'Try a photo':('LIVE DIRECTION','Compose in motion.','Track the subject live or bring a photograph. Get a frame and finish shaped by your personal visual profile.'),
     'View results':('PERSONAL CUT','See what your eye chose.','Compare the original, the standard rule and the version ranked for you—then tune the final finish.'),
 }
+if hosted:
+    page=st.radio('Navigate',['Choose what you like','Try a photo','View results'],horizontal=True,key='mobile_workspace')
+    st.caption('Photos are uploaded to the server for processing. This is a temporary demo session; download your results before leaving.')
+    hero_copy['Try a photo']=('PHOTO STUDIO','Make the photo yours.','Take or upload a photo, confirm your subject, and discover your personal framing and color.')
 theme.hero(*hero_copy[page])
 if page!='Try a photo': upload_view.cleanup_live_session()
 if page=='Choose what you like': preference_view.render(store,user,ranker)

@@ -1,5 +1,7 @@
 from io import BytesIO
 from pathlib import Path
+import json
+import os
 from PIL import ImageDraw
 import streamlit as st
 from candidates.images import load_upload,image_id
@@ -74,12 +76,21 @@ def _live_capture(user, ranker=None):
         return _process_live_frame(tracker,frame)
 
     st.caption('Live video stays in memory. A photo is retained in this session only when you choose “Use current frame.”')
-    st.info('Click START below, then allow camera access in your browser. Keep this page on localhost (127.0.0.1).')
+    st.info('Tap START and allow camera access. On a phone, open the HTTPS site directly in Safari or Chrome.')
+    try:
+        rtc_configuration=json.loads(os.environ.get('DIRECTOR_RTC_CONFIG','{"iceServers":[]}'))
+        if not isinstance(rtc_configuration,dict) or not isinstance(rtc_configuration.get('iceServers',[]),list):
+            raise ValueError('Invalid RTC configuration')
+    except (ValueError,TypeError):
+        st.error('Live camera connection is not configured correctly. You can still upload or take a photo.')
+        return st.session_state.get(capture_key)
     context=webrtc_streamer(
         key='live-director-stream',
         mode=WebRtcMode.SENDRECV,
+        rtc_configuration=rtc_configuration,
         video_frame_callback=video_frame_callback,
         media_stream_constraints={'video':{
+            'facingMode':{'ideal':'environment'},
             'width':{'ideal':640,'max':960},
             'height':{'ideal':480,'max':720},
             'frameRate':{'ideal':15,'max':20},
@@ -89,8 +100,9 @@ def _live_capture(user, ranker=None):
     )
     with st.expander('Camera did not start?'):
         st.markdown(
-            'Allow camera access for **127.0.0.1**, close any app already using the camera, '
-            'then refresh this page. You can also use **Use camera** above to capture a still frame.'
+            'Allow camera access for this site, close other camera apps, then refresh. '
+            'Mobile access requires HTTPS. If live video cannot connect on your network, '
+            'use **Use camera** or upload a photo instead.'
         )
     playing=bool(context and context.state.playing)
     if playing:
@@ -115,9 +127,11 @@ def _live_capture(user, ranker=None):
 
 
 def render(storage,user,ranker,baseline):
-    theme.section('CAPTURE STUDIO','Direct your next frame','Start live, capture a still or upload a photograph. Subject tracking and your saved taste guide the result.')
+    still_only=os.environ.get('DIRECTOR_MOBILE_STILL')=='1'
+    theme.section('CAPTURE STUDIO','Direct your next frame','Take or upload a photograph. Your saved taste guides the result.' if still_only else 'Start live, capture a still or upload a photograph. Subject tracking and your saved taste guide the result.')
     theme.step('1 · Choose a source')
-    source=st.radio('Photo source',['Upload a photo','Use camera','Live director','Demo image'],horizontal=True,key='photo_source')
+    sources=['Use camera','Upload a photo'] if still_only else ['Upload a photo','Use camera','Live director','Demo image']
+    source=st.radio('Photo source',sources,horizontal=True,key='photo_source')
     if source!='Live director' and isinstance(st.session_state.get('_live_tracker'),LiveSubjectTracker):
         st.session_state['_live_tracker'].reset()
         st.session_state.pop('_live_capture',None)

@@ -1,0 +1,9 @@
+.git
+**/.venv
+**/__pycache__
+ai_camera_director/data
+**/*.sqlite3
+**/.env
+**/secrets.toml
+responses
+demo/examples

@@ -1,0 +1,1 @@
+-r ai_camera_director/requirements.txt

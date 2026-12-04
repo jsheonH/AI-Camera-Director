@@ -27,6 +27,9 @@ def import_part_a_session(storage, repo_root, session_name="p01"):
     Returns a status dict and never partially imports a session.
     """
     repo_root = Path(repo_root).resolve()
+    render_root = repo_root / 'data'
+    if not (render_root / 'render').exists() and (repo_root / 'cloud_pairs' / 'render').exists():
+        render_root = repo_root / 'cloud_pairs'
     session_path = repo_root / "sessions_pilot" / f"{session_name}.json"
     if not session_path.is_file():
         return {"status": "unavailable", "reason": f"Missing {session_path}"}
@@ -38,7 +41,7 @@ def import_part_a_session(storage, repo_root, session_name="p01"):
     trials = [trial for block in session["blocks"] for trial in block["trials"]]
     selected = [pool[trial["pair_id"]] for trial in trials]
     required = {
-        repo_root / "data" / side["image"]
+        render_root / side["image"]
         for record in selected
         for side in (record["a"], record["b"])
     }
@@ -62,7 +65,7 @@ def import_part_a_session(storage, repo_root, session_name="p01"):
         for side_name in ("a", "b"):
             side = record[side_name]
             candidate_id = f"part-a:{record['pair_id']}:{side_name}"
-            image_path = (repo_root / "data" / side["image"]).resolve()
+            image_path = (render_root / side["image"]).resolve()
             with Image.open(image_path) as image:
                 width, height = image.size
             normalized_box = side.get("subject_box_in_crop")
