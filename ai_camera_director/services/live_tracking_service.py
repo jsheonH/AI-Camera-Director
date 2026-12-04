@@ -114,6 +114,8 @@ class LiveSubjectTracker:
             self._frame_count = 0
             self._last_finished = None
             self._last_detection_frame = None
+            self._target_box = None
+            self._aligned_since = None
 
     def _detect(self, rgb: np.ndarray, gray: np.ndarray) -> None:
         detection = self._detector(Image.fromarray(rgb))
@@ -251,6 +253,11 @@ class LiveSubjectTracker:
             self._latest_rgb = rgb.copy()
             self._frame_count += 1
             height, width = gray.shape
+            if shape_changed:
+                self._target_box = None
+                self._aligned_since = None
+                if self.guidance_provider is not None:
+                    self.guidance_provider.reset()
             self._guidance = live_framing_guidance(self._bbox, width, height)
             if self.guidance_provider is not None:
                 try:
@@ -260,6 +267,17 @@ class LiveSubjectTracker:
                     self._guidance = 'Standard fallback: ' + self._guidance
             else:
                 self._guidance = 'Standard: ' + self._guidance
+            if self.guidance_provider is not None and hasattr(self.guidance_provider,'target_box'):
+                self._target_box = self.guidance_provider.target_box()
+            elif self._target_box is None:
+                l,t,r,b = self._bbox
+                bw,bh = (r-l)/width,(b-t)/height
+                scale = min(1.0,(0.55/max(bw*bh,1e-6))**0.5)
+                bw,bh = bw*scale,bh*scale
+                cx = min((1/3,2/3),key=lambda x:abs(x-(l+r)/(2*width)))
+                x = max(0,min(1-bw,cx-bw/2))
+                y = max(0,min(1-bh,max(0.045,t/height)))
+                self._target_box = [x,y,x+bw,y+bh]
             finished = time.perf_counter()
             self._latency_ms = round((finished - started) * 1000, 1)
             if self._last_finished is not None and finished > self._last_finished:
@@ -277,6 +295,29 @@ class LiveSubjectTracker:
             cv2.line(output, (0, round(height * fraction)), (width, round(height * fraction)), grid_color, 1, cv2.LINE_AA)
         left, top, right, bottom = (round(value) for value in self._bbox)
         cv2.rectangle(output, (left, top), (right, bottom), (74, 255, 183), 3, cv2.LINE_AA)
+        if self._target_box is not None:
+            tx1,ty1,tx2,ty2=self._target_box
+            current=np.array([left/width,top/height,right/width,bottom/height])
+            close=bool(np.max(np.abs(current-np.array(self._target_box))) <= 0.04)
+            reliable=self._confidence >= 0.4 and self._method not in ('holding','detector:fallback')
+            now=time.monotonic()
+            if close and reliable:
+                if self._aligned_since is None: self._aligned_since=now
+            else:
+                self._aligned_since=None
+            aligned=self._aligned_since is not None and now-self._aligned_since >= 0.6
+            color=(90,245,100) if aligned else (255,180,70)
+            x1,y1,x2,y2=round(tx1*width),round(ty1*height),round(tx2*width),round(ty2*height)
+            # Corner brackets distinguish the target from the solid tracked box.
+            length=max(6,min(24,(x2-x1)//3,(y2-y1)//3))
+            for x,y,sx,sy in ((x1,y1,1,1),(x2,y1,-1,1),(x1,y2,1,-1),(x2,y2,-1,-1)):
+                cv2.line(output,(x,y),(x+sx*length,y),color,4,cv2.LINE_AA)
+                cv2.line(output,(x,y),(x,y+sy*length),color,4,cv2.LINE_AA)
+            label='ALIGNED - hold steady' if aligned else 'Match subject to blue corners'
+            cv2.rectangle(output,(0,height-40),(width,height),(12,14,20),-1)
+            cv2.putText(output,label,(12,height-14),cv2.FONT_HERSHEY_SIMPLEX,0.5,color,1,cv2.LINE_AA)
+            if aligned:
+                cv2.rectangle(output,(3,3),(width-4,height-4),color,4)
         panel_height = min(72, max(48, height // 8))
         overlay = output.copy()
         cv2.rectangle(overlay, (0, 0), (width, panel_height), (12, 14, 20), -1)

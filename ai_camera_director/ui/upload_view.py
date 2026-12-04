@@ -66,6 +66,9 @@ def _live_capture(user, ranker=None):
             guidance_provider=provider, redetect_interval=45, min_redetect_gap=15)
         st.session_state.pop(capture_key,None)
     tracker=st.session_state[tracker_key]
+    st.caption('Blue corners show the target subject position and size. Match the solid tracking box to them; green means aligned. Reframe after changing scenes.')
+    if st.button('Reframe target',key='reset-live-target'):
+        tracker.reset()
     st.caption('Personalized live framing - using your saved taste' if tracker.guidance_provider else 'Standard live framing - save your framing taste to personalize')
 
     if not LIVE_VIDEO_AVAILABLE:

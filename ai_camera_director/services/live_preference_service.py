@@ -19,16 +19,22 @@ class LivePreferenceGuidance:
         self._lock = threading.Lock()
         self._busy = False
         self._generation = 0
+        self.target = None
 
     def reset(self):
         with self._lock:
             self._generation += 1
             self.updated = 0.0
+            self.target = None
             self.message = 'Personal profile: analyzing framing...'
 
     def __call__(self, rgb, bbox):
         # Never queue frames or wait for ranking on the video callback thread.
         with self._lock:
+            if self.target is not None:
+                h, w = rgb.shape[:2]
+                target = [self.target[0]*w,self.target[1]*h,self.target[2]*w,self.target[3]*h]
+                return 'Personal profile: ' + build_composition_guidance(bbox,target,(w,h),(w,h)).summary
             if not self._busy and time.monotonic() - self.updated >= 1.0:
                 self._busy = True
                 generation = self._generation
@@ -38,13 +44,15 @@ class LivePreferenceGuidance:
 
     def _update(self, rgb, bbox, generation):
         try:
-            message = self._score(rgb, bbox)
+            message, target = self._score(rgb, bbox)
         except Exception:
             logging.getLogger(__name__).exception('Live preference scoring failed')
             message = 'Personal guidance unavailable; retrying...'
+            target = None
         with self._lock:
             if generation == self._generation:
                 self.message = message
+                self.target = target
                 self.updated = time.monotonic()
             self._busy = False
 
@@ -76,4 +84,8 @@ class LivePreferenceGuidance:
         winner = int(np.argmax(scores))
         crop, box = options[winner]
         advice = build_composition_guidance(bbox, box, image.size, crop.size)
-        return 'Personal profile: ' + advice.summary
+        return 'Personal profile: ' + advice.summary, list(advice.target_bbox)
+
+    def target_box(self):
+        with self._lock:
+            return list(self.target) if self.target is not None else None
