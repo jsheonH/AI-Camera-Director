@@ -66,14 +66,6 @@ with st.sidebar:
     composition_state=theme.profile_readiness(ranker,user,'composition',composition_count)
     color_state=theme.profile_readiness(ranker,user,'color',color_count)
     theme.sidebar_readiness(composition_state['label'],color_state['label'])
-    page=st.radio(
-        'Workspace',['Choose what you like','Try a photo','View results'],key='workspace',
-        format_func=lambda value:{
-            'Choose what you like':'Calibrate taste',
-            'Try a photo':'Direct a photo',
-            'View results':'Review results',
-        }[value],
-    )
     st.divider()
     st.caption('Photos and choices are processed on the server. Live video is transmitted for processing; only selected frames are saved.' if hosted else 'Photos and choices are processed on this computer.')
     st.download_button(
@@ -98,8 +90,13 @@ hero_copy={
     'Try a photo':('LIVE DIRECTION','Compose in motion.','Track the subject live or bring a photograph. Get a frame and finish shaped by your personal visual profile.'),
     'View results':('PERSONAL CUT','See what your eye chose.','Compare the original, the standard rule and the version ranked for you—then tune the final finish.'),
 }
+destinations=['Choose what you like','Try a photo','View results']
+requested=st.session_state.pop('_navigate_to',None)
+if requested in destinations:
+    st.session_state['main_navigation']=requested
+page=st.radio('Camera Director',destinations,horizontal=True,key='main_navigation',
+    format_func=lambda value:dict(zip(destinations,['1 · Taste','2 · Camera','3 · Results']))[value])
 if hosted:
-    page=st.radio('Navigate',['Choose what you like','Try a photo','View results'],horizontal=True,key='mobile_workspace')
     st.caption('Photos are uploaded to the server for processing. This is a temporary demo session; download your results before leaving.')
     hero_copy['Try a photo']=('AI DIRECTOR','Compose with your taste.','Get live framing guidance, capture a frame, or upload a photo for personalized framing and color.')
 theme.hero(*hero_copy[page])

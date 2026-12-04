@@ -40,12 +40,24 @@ def render(storage,user,ranker):
             st.session_state[timer_key]=time.perf_counter()
         def response_time():
             return max(0,round((time.perf_counter()-st.session_state[timer_key])*1000))
+        st.markdown('''<style>
+        [data-testid="stHorizontalBlock"]:has(.cd-pair-marker){
+          flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;
+        }
+        [data-testid="stHorizontalBlock"]:has(.cd-pair-marker) > [data-testid="stColumn"]{
+          min-width:0!important;width:calc(50% - 4px)!important;flex:1 1 0!important;
+        }
+        [data-testid="stColumn"]:has(.cd-pair-marker) img{
+          height:clamp(140px,38vw,360px);object-fit:contain;background:#121722;
+        }
+        </style>''',unsafe_allow_html=True)
         cols=st.columns(2)
         for col,cid,label in zip(cols,(left,right),('A','B')):
             with col:
+                st.markdown('<span class="cd-pair-marker"></span>',unsafe_allow_html=True)
                 theme.option_label(f'Option {label}')
                 st.image(storage.candidate(cid).image_path,width='stretch')
-                if st.button('I prefer this',key=f'choose-{label}',type='primary',width='stretch'):
+                if st.button(f'Choose {label}',key=f'choose-{label}',type='primary',width='stretch'):
                     storage.record_choice(user,pair,left,right,cid,response_time())
                     del st.session_state[timer_key]
                     st.rerun()

@@ -130,13 +130,13 @@ def _live_capture(user, ranker=None):
             ('Latency',f'{latest.latency_ms:.0f} ms'),
         ])
         st.caption(latest.guidance)
-    if st.button('Use current frame',type='primary',width='stretch',key='capture-live-frame'):
+    if st.button('Capture & analyze',type='primary',width='stretch',key='capture-live-frame'):
         latest=tracker.snapshot()
         if latest is None:
             st.warning('Start the live camera and wait until the subject box appears.')
         else:
             st.session_state[capture_key]=(latest.image,latest.bbox,latest.method,latest.confidence)
-            st.success('Frame captured. Fine-tune the subject box below, then generate your results.')
+            st.session_state['_analyze_live_capture']=True
     return st.session_state.get(capture_key)
 
 
@@ -174,6 +174,16 @@ def render(storage,user,ranker,baseline):
         st.info('Add a photo, capture a live frame, or use the sample image to continue.')
         return
     sid=image_id(image); w,h=image.size
+    if st.session_state.pop('_analyze_live_capture',False) and source=='Live director':
+        try:
+            with st.spinner('Analyzing your captured frame…'):
+                result=run_personalization(storage,user,image,default_box,ranker,baseline)
+            st.session_state['generated_result_id']=result.result_id
+            st.session_state['_navigate_to']='View results'
+        except Exception as error:
+            st.error(f'Could not analyze the frame: {error}. Adjust the subject below and retry.')
+        else:
+            st.rerun()
     theme.step('2 · Confirm the subject')
     theme.status_grid([
         ('Detection',method.replace('_',' ')),('Confidence',f'{confidence:.0%}'),
@@ -193,11 +203,13 @@ def render(storage,user,ranker,baseline):
     valid=x[0]<x[1] and y[0]<y[1]
     if not valid: st.error('The subject box must have positive width and height.')
     theme.step('3 · Create your direction')
-    if st.button('Generate my results',type='primary',disabled=not valid,width='stretch'):
+    if st.button('Analyze & view results',type='primary',disabled=not valid,width='stretch'):
         try:
             with st.spinner('Creating your recommendations…'):
                 result=run_personalization(storage,user,image,bbox,ranker,baseline)
-            st.success('Your recommendations are ready. Open “View results” to see them.')
             st.session_state['generated_result_id']=result.result_id
+            st.session_state['_navigate_to']='View results'
         except Exception as error:
             st.error(f'Could not generate results: {error}')
+        else:
+            st.rerun()
