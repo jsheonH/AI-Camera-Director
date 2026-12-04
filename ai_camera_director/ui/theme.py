@@ -88,6 +88,45 @@ input:focus-visible, [role="radio"]:focus-visible, [role="slider"]:focus-visible
   border-radius: 11px;
   color: var(--cd-text);
 }
+/* Explicit pairs prevent light browser themes from mixing with our dark UI. */
+.stApp button[kind="secondary"],
+.stApp button[kind="tertiary"],
+[data-testid="stDownloadButton"] button,
+[data-testid="stFileUploaderDropzone"] button {
+  background: #1c2735!important;
+  color: #f4f8fb!important;
+  border-color: #718296!important;
+}
+.stApp button[kind="primary"] {
+  background: #55f5d3!important;
+  color: #04100d!important;
+  border-color: #55f5d3!important;
+}
+.stApp button[kind] p, .stApp button[kind] span,
+[data-testid="stDownloadButton"] button p {
+  color: inherit!important;
+}
+.stApp button[kind]:hover:not(:disabled) {
+  background: #314359!important;
+  color: #ffffff!important;
+}
+.stApp button[kind="primary"]:hover:not(:disabled) {
+  background: #91ffe5!important;
+  color: #04100d!important;
+}
+.stApp button[kind]:disabled,
+[data-testid="stDownloadButton"] button:disabled {
+  background: #27313e!important;
+  color: #bdc8d5!important;
+  border-color: #536276!important;
+  opacity: 1!important;
+  box-shadow: none!important;
+  transform: none!important;
+}
+.stApp button:focus-visible {
+  outline: 3px solid #b8ff66!important;
+  outline-offset: 3px!important;
+}
 [data-testid="stProgress"] > div > div {background: var(--cd-cyan);}
 .cd-brand {padding: .35rem 0 1rem;}
 .cd-brand-mark {font-size: 1.35rem; color: var(--cd-cyan); font-weight: 800; letter-spacing: -.04em;}
