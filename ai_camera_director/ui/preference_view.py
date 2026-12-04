@@ -21,7 +21,14 @@ def render(storage,user,ranker):
     saved_key=f'profile-saved:{user}:{task}'
     if st.session_state.pop(saved_key,False):
         st.success('Your preferences are ready. You can tune the other category or try a photo.')
-    st.progress(min(decisive/6,1.0),text=f'{min(decisive,6)} of 6 choices for a personal profile')
+    progress_text = (f'{decisive} / 6 choices completed' if decisive < 6
+                     else f'{decisive} choices completed - ready to save your taste')
+    st.markdown(
+        '<div style="background:#121722;color:#f4f8fb;border:1px solid #718296;'
+        'border-radius:10px;padding:12px 16px;margin:8px 0;'
+        'font-size:17px;font-weight:700;line-height:1.5;">'
+        + progress_text + '</div>', unsafe_allow_html=True)
+    st.progress(min(decisive/6,1.0))
     pair,selection=select_pending_pair(storage,user,task,ranker)
     if pair:
         left,right=ordered_pair(user,pair)
