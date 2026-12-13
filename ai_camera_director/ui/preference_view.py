@@ -85,22 +85,27 @@ def _creator_style(storage,user):
     from services.creator_style_service import load_style,save_style,profile_path
     from candidates.images import load_upload
     with st.expander('Optional · Learn from a creator'):
-        from ui.instagram_view import render as instagram_import
-        instagram_import(storage,user)
-        st.caption('Or upload 3–12 reference photos you have permission to use.')
         current=load_style(storage,user)
-        source=st.text_input('Creator name or Instagram link',value=current.get('source','') if current else '',max_chars=300)
-        files=st.file_uploader('Choose 3–12 reference photos',type=['jpg','jpeg','png','webp'],accept_multiple_files=True,key='creator-photos')
-        strength=st.slider('Creator influence',0,100,int(current['strength']*100) if current else 50,5)
-        permission=st.checkbox('I own these photos or have permission to use them for style learning.')
-        if st.button('Build creator style',disabled=not permission or not 3<=len(files)<=12):
-            try:
-                with st.spinner('Analyzing reference photos…'):
-                    images=[load_upload(f.getvalue()) for f in files]
-                    current=save_style(storage,user,images,source,strength/100)
-                st.success('Reference style saved. Analyze a new photo to apply it.')
-            except Exception as error:st.error(f'Could not build reference style: {error}')
+        method=st.radio('Reference source',['From Instagram','Upload photos'],horizontal=True,key='creator-import-method')
+        if method=='From Instagram':
+            from ui.instagram_view import render as instagram_import
+            instagram_import(storage,user)
+            current=load_style(storage,user)
+        else:
+            st.caption('Upload 3–12 photos you have permission to use.')
+            source=st.text_input('Source name (optional)',value=current.get('source','') if current else '',max_chars=300,
+                                 help='A label for your uploaded collection. This does not fetch photos.')
+            files=st.file_uploader('Reference photos',type=['jpg','jpeg','png','webp'],accept_multiple_files=True,key='creator-photos')
+            permission=st.checkbox('I own these photos or have permission to use them for style learning.')
+            if st.button('Build creator style',disabled=not permission or not 3<=len(files)<=12):
+                try:
+                    with st.spinner('Analyzing reference photos…'):
+                        images=[load_upload(f.getvalue()) for f in files]
+                        current=save_style(storage,user,images,source,current['strength'] if current else .5)
+                    st.success('Reference style saved. Analyze a new photo to apply it.')
+                except Exception as error:st.error(f'Could not build reference style: {error}')
         if current:
+            strength=st.slider('Saved creator influence',0,100,int(current['strength']*100),5,key='saved-creator-influence')
             if st.button('Update creator influence'):
                 import json
                 current['strength']=strength/100
