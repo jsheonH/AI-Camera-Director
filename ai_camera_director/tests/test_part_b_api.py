@@ -87,7 +87,7 @@ def test_unreadable_file_and_missing_detector(monkeypatch):
 
 
 def test_yolo_loader_does_not_download_weights(monkeypatch,tmp_path):
-    monkeypatch.delenv('DIRECTOR_YOLO_MODEL',raising=False)
+    monkeypatch.setenv('DIRECTOR_YOLO_MODEL',str(tmp_path/'missing.pt'))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(api,'_yolo',None)
     assert api._load_yolo() is None

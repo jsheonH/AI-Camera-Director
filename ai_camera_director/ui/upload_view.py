@@ -141,6 +141,15 @@ def _live_capture(user, ranker=None):
             ('Latency',f'{latest.latency_ms:.0f} ms'),
         ])
         st.caption(latest.guidance)
+    if latest:
+        from ui.ai_assist_view import render as ai_insight
+        ai=ai_insight(latest.image,{'mode':'live_snapshot'},'live-'+user)
+        if ai:
+            provider=tracker.guidance_provider
+            if provider is not None and provider.scene_hint!=ai['analysis']:
+                tracker.reset()
+                provider.scene_hint=ai['analysis']
+            st.caption('AI scene advice: '+ai['analysis']['framing_strategy'])
     if st.button('Capture & analyze',type='primary',width='stretch',key='capture-live-frame'):
         latest=tracker.snapshot()
         if latest is None:
@@ -221,26 +230,20 @@ def render(storage,user,ranker,baseline):
     selected=st.selectbox('Main subject',range(len(objects)),
         format_func=lambda i:f"{i+1} · {objects[i]['label']} ({objects[i]['confidence']:.0%})",key=f'object-{sid}')
     subject=objects[selected]
-    protection_bbox=list(subject['bbox'])
-    bbox=list(protection_bbox)
-    framing_mode='Keep whole subject'
+    from services.subject_context_service import subject_context
+    context=subject_context(image,subject)
+    protection_bbox=context['full_subject_bbox']
+    bbox=context['composition_bbox']
+    framing_mode='Keep whole subject' if context['default_keep_whole_subject'] else 'Portrait crop'
     if subject['label']=='person':
-        try:
-            pose=analyze_portrait(image,protection_bbox)
-        except Exception:
-            pose=None
-        if pose:
-            st.caption(f"Detected portrait type: {pose['kind']} · {pose['visible_keypoints']} visible body landmarks")
-        face=portrait_focus(image,protection_bbox) or (pose.get('focus') if pose else None)
-        if face:
-            framing_mode=st.radio('Framing style',['Portrait crop','Keep whole subject'],horizontal=True,index=1 if pose and pose['kind']=='Full body' else 0,key=f'pose-framing-v3-{sid}')
-            if framing_mode=='Portrait crop':
-                bbox=face
-                st.caption('Portrait framing protects the detected face and allows the body to extend beyond the crop. The full-person box is used for color protection only.')
-            else:
-                st.caption('The full person stays inside the crop. A subject near the edge may leave little room to crop.')
-        else:
-            st.caption('No clear face detected. Keeping the full person to avoid guessing a head position.')
+        with st.expander('Portrait framing settings'):
+            st.caption('Detected type: '+context['portrait_type'].replace('_',' '))
+            if context['face_bbox']:
+                framing_mode=st.radio('Framing style',['Portrait crop','Keep whole subject'],horizontal=True,
+                    index=1 if context['default_keep_whole_subject'] else 0,key=f'context-framing-{sid}')
+                bbox=context['face_bbox'] if framing_mode=='Portrait crop' else protection_bbox
+            else:st.caption('No reliable head anchor found. Full-subject framing is retained.')
+    context=dict(context,composition_bbox=list(bbox),anchor_kind='head' if framing_mode=='Portrait crop' else 'whole_subject')
     preview=image.copy();draw=ImageDraw.Draw(preview)
     for i,item in enumerate(objects):
         draw.rectangle(item['bbox'],outline='#55f5d3' if i==selected else '#888888',width=5 if i==selected else 2)
@@ -250,11 +253,15 @@ def render(storage,user,ranker,baseline):
     with st.expander('How subject selection and cropping work'):
         st.write('The highlighted object guides framing. Portrait mode protects the face and allows a tighter crop. Keep whole subject preserves the complete detected object.')
     valid=True
+    from ui.ai_assist_view import render as ai_insight
+    ai=ai_insight(image,{'subject_context':context},'photo-'+sid)
+    if ai:
+        context=dict(context,ai_scene=ai['analysis'])
     theme.step('3 · Create your direction')
     if st.button('Analyze & view results',type='primary',disabled=not valid,width='stretch'):
         try:
             with st.spinner('Creating your recommendations…'):
-                result=run_personalization(storage,user,image,bbox,ranker,baseline,protection_bbox=protection_bbox,keep_whole_subject=framing_mode=='Keep whole subject')
+                result=run_personalization(storage,user,image,bbox,ranker,baseline,protection_bbox=protection_bbox,keep_whole_subject=framing_mode=='Keep whole subject',subject_context=context)
             st.session_state['generated_result_id']=result.result_id
             st.session_state['_navigate_to']='View results'
         except Exception as error:

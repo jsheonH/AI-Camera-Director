@@ -31,6 +31,12 @@ def render(storage,user,ranker):
             if st.button('Retry style update',key=f'retry-fit-{task}'):
                 st.session_state.pop(attempt,None)
                 st.rerun()
+    if decisive>=6:
+        metadata=ranker.load_model(user,task) or {}
+        if metadata.get('learning_status'):
+            with st.expander('Learning coverage'):
+                st.caption('Stage: '+metadata['learning_status']+'. This describes data coverage, not validated accuracy.')
+                st.write(metadata.get('context_counts',{}))
     progress_text=(f'{decisive} / 6 choices · automatically saved' if decisive<6 else
                    f'{decisive} choices · taste up to date' if readiness['label']=='Ready' else
                    f'{decisive} choices saved · style update pending')
@@ -90,6 +96,8 @@ def _creator_style(storage,user):
                     st.success('Reference style saved. Analyze a new photo to apply it.')
                 except Exception as error:st.error(f'Could not build reference style: {error}')
         if current:
+            if current.get('needs_rebuild'):
+                st.info('Re-import reference photos to enable consistent portrait framing. Existing color references remain available.')
             strength=st.slider('Saved creator influence',0,100,int(current['strength']*100),5,key='saved-creator-influence')
             if st.button('Update creator influence'):
                 import json

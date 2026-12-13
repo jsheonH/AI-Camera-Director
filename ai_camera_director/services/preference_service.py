@@ -86,7 +86,9 @@ def select_pending_pair(storage,user,task,ranker):
             fallback_meta['status']='generic_model'
             return fallback,fallback_meta
 
-        candidate_ids=sorted({candidate_id for pair in pending
+        # Bound interactive scoring; pool coverage still rotates with source exposure.
+        eligible=sorted(eligible,key=lambda pair:_tie_key(user,task,pair.pair_id))[:24]
+        candidate_ids=sorted({candidate_id for pair in eligible
                               for candidate_id in (pair.candidate_a,pair.candidate_b)})
         candidates=[storage.candidate(candidate_id) for candidate_id in candidate_ids]
         scores=ranker.score_candidates(model,candidates)
@@ -100,8 +102,19 @@ def select_pending_pair(storage,user,task,ranker):
             probability=float(expit(by_id[pair.candidate_a]-by_id[pair.candidate_b]))
             return abs(probability-.5)
 
+        from services.context_learning_service import context_for
+        from adapters.part_b_adapter import _features
+        from services.creator_style_service import feature_scale
+        import numpy as np
+        counts=Counter(context_for(storage.candidate(c['left_id'])).get('portrait_type','unknown')
+                       for c in choices if c.get('winner') is not None)
+        informative=[pair for pair in eligible if np.linalg.norm(
+            (_features(storage.candidate(pair.candidate_a))-_features(storage.candidate(pair.candidate_b)))/feature_scale(task))>.05]
+        search=informative or eligible
+        minimum=min(counts[context_for(storage.candidate(p.candidate_a)).get('portrait_type','unknown')] for p in search)
+        search=[p for p in search if counts[context_for(storage.candidate(p.candidate_a)).get('portrait_type','unknown')]==minimum]
         selected=min(
-            eligible,
+            search,
             key=lambda pair:(uncertainty(pair),_tie_key(user,task,pair.pair_id)),
         )
         return selected,{

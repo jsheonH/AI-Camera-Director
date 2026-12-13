@@ -9,7 +9,7 @@ from adapters import get_ranking_adapter, get_baseline_adapter, get_candidate_ad
 from services.guidance_service import build_composition_guidance
 
 
-def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None,protection_bbox=None,keep_whole_subject=True):
+def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None,protection_bbox=None,keep_whole_subject=False,subject_context=None):
     start=time.perf_counter(); sid=image_id(image)
     rid=uuid.uuid4().hex
     output=storage.root/'results'/rid
@@ -29,6 +29,9 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
             l,t,r,b=protection_bbox
             return x<=l and y<=t and x+w>=r and y+h>=b
         crops=[c for c in crops if preserves_subject(c)]
+    if subject_context:
+        for candidate in crops:
+            candidate.params['subject_context']=subject_context
     colors=candidate_adapter.color(image,sid,output/'color')
     candidates={'composition':crops,'color':colors}
     baselines={'composition':baseline.composition_baseline(image,sid,bbox,output/'composition'),
@@ -60,17 +63,26 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                 import math
                 if not all(math.isfinite(s.score) for s in scores):
                     raise ValueError('Adapter returned invalid scores.')
-                winner=by_id[max(scores,key=lambda s:s.score).candidate_id]
+                ai_scene=(subject_context or {}).get('ai_scene',{})
+                gaze=ai_scene.get('gaze_direction')
+                def utility(score):
+                    candidate=by_id[score.candidate_id]
+                    if gaze not in ('left','right') or task!='composition' or not candidate.subject_bbox:return score.score
+                    with Image.open(candidate.image_path) as crop:
+                        center=(candidate.subject_bbox[0]+candidate.subject_bbox[2])/(2*crop.width)
+                    # Small optional look-room preference; hard crop safety remains upstream.
+                    return score.score+.1*((1-center) if gaze=='right' else center)
+                winner=by_id[max(scores,key=utility).candidate_id]
         except Exception as error:
             fallback=True; reason=f'Model unavailable ({type(error).__name__}): {error}'
-        from services.creator_style_service import load_style,style_scores,normalized
+        from services.creator_style_service import load_style,style_scores,normalized,reference_weight
         creator=load_style(storage,user)
         creator_applied=False
         if creator and creator['strength']>0 and len(pool)>=2:
-            reference=style_scores(creator,task,pool)
+            reference=style_scores(creator,task,pool,subject_context)
             if reference is not None:
                 import numpy as np
-                alpha=creator['strength']
+                alpha=reference_weight(creator,task)
                 if scores:
                     mapping={score.candidate_id:score.score for score in scores}
                     personal=normalized([mapping[c.candidate_id] for c in pool])
@@ -98,6 +110,7 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                      'guidance':guidance,
                      'source_subject_bbox':[float(value) for value in (protection_bbox if task=='color' else bbox)],
                      'protection_bbox':list(protection_bbox),
+                     'subject_context':subject_context,
                      'keep_whole_subject':keep_whole_subject}
     result=ResultBundle(rid,user,sid,original,tasks,round((time.perf_counter()-start)*1000,1))
     storage.save_result(result)

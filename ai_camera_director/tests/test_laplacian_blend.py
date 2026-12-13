@@ -101,14 +101,15 @@ def test_mask_cache_is_reused_for_two_candidates(tmp_path,monkeypatch):
     assert calls['count']==1
 
 
-def test_preview_and_quick_comparison_use_same_protected_bytes(tmp_path):
+def test_quick_comparison_matches_default_unprotected_preview(tmp_path):
     (original,graded,_),bbox=_save_test_images(tmp_path)
     results_view._subject_mask.clear(); results_view._protected_full.clear()
     results_view._color_preview.clear()
-    preview=results_view._color_preview(str(original),str(graded),100,True,bbox)
+    preview=results_view._color_preview(str(original),str(graded),100,False,bbox)
     comparison=results_view._comparison_image_data('color',str(original),str(graded),bbox)
     protected=results_view._protected_full(str(original),str(graded),bbox)
-    assert preview==comparison==protected
+    assert preview==comparison
+    assert protected==results_view._color_preview(str(original),str(graded),100,True,bbox)
     assert results_view._comparison_image_data('composition',str(original),str(graded),bbox)==str(graded)
 
 

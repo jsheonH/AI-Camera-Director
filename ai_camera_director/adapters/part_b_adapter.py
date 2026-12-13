@@ -58,9 +58,11 @@ class PartBRankingAdapter:
         if not choices:
             raise ValueError("Choose at least one pair before fitting the profile.")
         feature_a, feature_b, labels = [], [], []
+        candidates_a,candidates_b=[],[]
         for choice in choices:
             left = self.storage.candidate(choice["left_id"])
             right = self.storage.candidate(choice["right_id"])
+            candidates_a.append(left);candidates_b.append(right)
             feature_a.append(_features(left))
             feature_b.append(_features(right))
             labels.append(int(choice["winner"] == choice["left_id"]))
@@ -70,7 +72,20 @@ class PartBRankingAdapter:
         ).hexdigest()[:12]
         model_path = self.storage.root / "models" / f"{user_id}-{task}-{digest}.json"
         save_part_b_model(ranker, model_path)
+        context_path=None
+        context_meta=None
+        if len(labels)>=6:
+            from services.context_learning_service import context_for,fit_residual,contextual_features
+            contexts_a=[context_for(c) for c in candidates_a]
+            contexts_b=[context_for(c) for c in candidates_b]
+            context_meta=fit_residual([contextual_features(c) for c in candidates_a],[contextual_features(c) for c in candidates_b],contexts_a,contexts_b,labels,
+                ranker.score(feature_a)-ranker.score(feature_b),task)
+            context_path=model_path.with_suffix('.context.json')
+            context_path.write_text(json.dumps(context_meta))
         metadata = {
+            "context_model_path":str(context_path) if context_path else None,
+            "learning_status":context_meta["readiness"] if context_meta else "collecting",
+            "context_counts":context_meta["context_counts"] if context_meta else {},
             "kind": "learned",
             "task": task,
             "version": f"part-b-v1-{digest}",
@@ -109,6 +124,11 @@ class PartBRankingAdapter:
             boxes=boxes,
             on_error="raise",
         )
+        if model.get('context_model_path'):
+            from services.context_learning_service import context_for,residual_scores,contextual_features
+            payload=json.loads(Path(model['context_model_path']).read_text())
+            scores=np.asarray(scores)+residual_scores(payload,[contextual_features(c) for c in candidates],
+                [context_for(c) for c in candidates])
         if not np.isfinite(scores).all():
             raise ValueError("Part B returned a non-finite candidate score.")
         return [

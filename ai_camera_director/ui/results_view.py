@@ -78,6 +78,10 @@ def render(storage,user):
     if not result:
         st.info('Try a photo first, then come back here to see your recommendations.'); return
     _final_photo(result)
+    from ui.ai_assist_view import render as ai_insight
+    with Image.open(result['original_path']) as photo:
+        ai_insight(photo,{'selected_edits':{task:result['tasks'][task]['personalized'].get('params',{})
+                   for task in ('composition','color')}},'result-'+result['result_id'])
     with st.expander('Compare versions and view details',expanded=False):
         task=st.radio('What would you like to compare?',['composition','color'],horizontal=True,
                       format_func=lambda s:'Framing' if s=='composition' else 'Color',key='compare_task')

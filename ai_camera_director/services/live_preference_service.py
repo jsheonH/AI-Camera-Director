@@ -17,6 +17,8 @@ class LivePreferenceGuidance:
             raise ValueError('A personalized composition model is required')
         if self.model is None and self.creator is None:
             raise ValueError('A personal model or composition references are required')
+        self.scene_hint=None
+        self.metadata=metadata
         self.label='Creator style' if self.creator else 'Personal profile'
         self.updated = 0.0
         self.message = 'Personal profile: analyzing framing...'
@@ -27,6 +29,7 @@ class LivePreferenceGuidance:
 
     def reset(self):
         with self._lock:
+            self.scene_hint=None
             self._generation += 1
             self.updated = 0.0
             self.target = None
@@ -83,14 +86,30 @@ class LivePreferenceGuidance:
             features.append(composition_features(np.asarray(preview),
                 [box[0]/cw,box[1]/ch,box[2]/cw,box[3]/ch])[0])
         from services.creator_style_service import reference_scores,normalized
+        from services.subject_detection_service import detect_objects
+        from services.subject_context_service import subject_context
+        context={'portrait_type':'unknown'}
+        try:
+            objects=detect_objects(image)
+            if objects:context=subject_context(image,objects[0])
+        except Exception:pass
         scores=np.asarray(self.model.score(np.asarray(features))) if self.model is not None else None
+        if scores is not None and self.metadata and self.metadata.get('context_model_path'):
+            import json
+            from pathlib import Path
+            from services.context_learning_service import residual_scores
+            scores=scores+residual_scores(json.loads(Path(self.metadata['context_model_path']).read_text()),features,[context]*len(features))
         if self.creator:
-            reference=reference_scores(self.creator,'composition',features)
-            alpha=self.creator['strength']
+            reference=reference_scores(self.creator,'composition',features,context)
+            from services.creator_style_service import reference_weight
+            alpha=reference_weight(self.creator,'composition')
             scores=((1-alpha)*normalized(scores)+alpha*normalized(reference)
                     if scores is not None else normalized(reference))
         if not np.isfinite(scores).all():
             raise ValueError('Invalid live preference scores')
+        if self.scene_hint and self.scene_hint.get('gaze_direction') in ('left','right'):
+            centers=np.array([(b[0]+b[2])/(2*c.width) for c,b in options])
+            scores=scores+.1*((1-centers) if self.scene_hint['gaze_direction']=='right' else centers)
         winner = int(np.argmax(scores))
         crop, box = options[winner]
         advice = build_composition_guidance(bbox, box, image.size, crop.size)
