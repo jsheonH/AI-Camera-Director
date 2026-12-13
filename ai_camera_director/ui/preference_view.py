@@ -13,11 +13,27 @@ def render(storage,user,ranker):
     choices=storage.choices(user,task)
     decisive=sum(c['winner'] is not None for c in choices)
     readiness=theme.profile_readiness(ranker,user,task,decisive)
-    saved_key=f'profile-saved:{user}:{task}'
-    if st.session_state.pop(saved_key,False):
-        st.success('Your preferences are ready. You can tune the other category or try a photo.')
-    progress_text = (f'{decisive} / 6 choices completed' if decisive < 6
-                     else f'{decisive} choices completed - ready to save your taste')
+    if decisive>=6 and readiness['label']!='Ready':
+        import hashlib,json
+        digest=hashlib.sha256(json.dumps(choices,sort_keys=True,default=str).encode()).hexdigest()
+        attempt=f'auto-fit:{user}:{task}'
+        if st.session_state.get(attempt)!=digest:
+            st.session_state[attempt]=digest
+            try:
+                with st.spinner('Updating your taste…'):
+                    ranker.train_model(user,task)
+                readiness=theme.profile_readiness(ranker,user,task,decisive)
+                st.session_state.pop(attempt+'-error',None)
+            except Exception:
+                st.session_state[attempt+'-error']=True
+        if st.session_state.get(attempt+'-error'):
+            st.warning('Your choices are saved, but the style update failed. Your previous model is retained.')
+            if st.button('Retry style update',key=f'retry-fit-{task}'):
+                st.session_state.pop(attempt,None)
+                st.rerun()
+    progress_text=(f'{decisive} / 6 choices · automatically saved' if decisive<6 else
+                   f'{decisive} choices · taste up to date' if readiness['label']=='Ready' else
+                   f'{decisive} choices saved · style update pending')
     st.progress(min(decisive/6,1.0),text=progress_text)
     pair,selection=select_pending_pair(storage,user,task,ranker)
     if pair:
@@ -46,22 +62,6 @@ def render(storage,user,ranker):
             st.caption(selection['reason'])
     else:
         st.success('You’ve viewed every option in this set.')
-
-    ready_to_train=decisive>=6 and readiness['label']!='Ready'
-    if readiness['load_error']:
-        st.warning('We could not verify the saved profile. Save this channel again to repair it.')
-    elif readiness['label']=='Update needed':
-        st.info('You made new choices. Save your taste again to include them.')
-    elif not ready_to_train and readiness['label']=='Learning':
-        st.caption('Choose at least six options to create your personal style.')
-    if st.button('Save my taste',type='primary',disabled=not ready_to_train):
-        try:
-            with st.spinner('Learning your taste…'):
-                ranker.train_model(user,task)
-            st.session_state[saved_key]=True
-            st.rerun()
-        except Exception as error:
-            st.error(f'We could not save your preferences: {error}')
 
     _creator_style(storage,user)
 
