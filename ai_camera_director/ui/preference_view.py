@@ -1,5 +1,3 @@
-import base64
-from pathlib import Path
 import streamlit as st
 import time
 from services.preference_service import ordered_pair, select_pending_pair
@@ -29,22 +27,9 @@ def render(storage,user,ranker):
             st.session_state[timer_key]=time.perf_counter()
         def response_time():
             return max(0,round((time.perf_counter()-st.session_state[timer_key])*1000))
-        st.caption('Switch A / B, then choose your favorite.')
-        shown=st.radio('Preview option',['A','B'],horizontal=True,
-                       key=f'pair-preview:{task}:{pair.pair_id}')
-        cid=left if shown=='A' else right
-        theme.option_label(f'Option {shown}')
-        image_path=Path(storage.candidate(cid).image_path)
-        import mimetypes
-        mime=mimetypes.guess_type(str(image_path))[0] or 'image/jpeg'
-        encoded=base64.b64encode(image_path.read_bytes()).decode('ascii')
-        st.markdown(
-            '<div style="width:100%;max-width:760px;margin:0 auto;'
-            'height:clamp(220px,43vh,460px);display:flex;align-items:center;'
-            'justify-content:center;background:#121722;border-radius:12px;overflow:hidden">'
-            f'<img alt="Option {shown}" src="data:{mime};base64,{encoded}" '
-            'style="display:block;width:100%;height:100%;object-fit:contain;border:0" />'
-            '</div>',unsafe_allow_html=True)
+        st.caption('Swipe left or right to compare, then choose A or B.')
+        from ui.swipe_comparison import render_swipe_comparison
+        render_swipe_comparison(storage.candidate(left).image_path,storage.candidate(right).image_path)
         cols=st.columns(2)
         for col,cid,label in zip(cols,(left,right),('A','B')):
             with col:
