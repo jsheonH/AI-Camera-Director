@@ -7,9 +7,7 @@ from ui import theme
 
 
 def render(storage,user,ranker):
-    _creator_style(storage,user)
 
-    theme.section('STYLE CALIBRATION','Show us what catches your eye','Pick instinctively. Each controlled comparison sharpens one part of your visual profile.')
     if any(p.pair_id.startswith('demo-') for p in storage.pairs()):
         st.info('You’re viewing practice images. Your choices still let you try the full experience.')
     task=st.radio('What would you like to tune?',['composition','color'],horizontal=True,
@@ -17,34 +15,21 @@ def render(storage,user,ranker):
     choices=storage.choices(user,task)
     decisive=sum(c['winner'] is not None for c in choices)
     readiness=theme.profile_readiness(ranker,user,task,decisive)
-    theme.status_grid([
-        ('Channel','Framing' if task=='composition' else 'Color'),
-        ('Decisive choices',decisive),
-        ('Profile',readiness['label']),
-    ])
     saved_key=f'profile-saved:{user}:{task}'
     if st.session_state.pop(saved_key,False):
         st.success('Your preferences are ready. You can tune the other category or try a photo.')
     progress_text = (f'{decisive} / 6 choices completed' if decisive < 6
                      else f'{decisive} choices completed - ready to save your taste')
-    st.markdown(
-        '<div style="background:#121722;color:#f4f8fb;border:1px solid #718296;'
-        'border-radius:10px;padding:12px 16px;margin:8px 0;'
-        'font-size:17px;font-weight:700;line-height:1.5;">'
-        + progress_text + '</div>', unsafe_allow_html=True)
-    st.progress(min(decisive/6,1.0))
+    st.progress(min(decisive/6,1.0),text=progress_text)
     pair,selection=select_pending_pair(storage,user,task,ranker)
     if pair:
         left,right=ordered_pair(user,pair)
-        theme.pill('Adaptive question' if selection['mode']=='active' else 'Diversity-balanced question',
-                   'violet' if selection['mode']=='active' else 'cyan')
-        st.caption(selection['reason'])
         timer_key=f'pair-start:{user}:{pair.pair_id}'
         if timer_key not in st.session_state:
             st.session_state[timer_key]=time.perf_counter()
         def response_time():
             return max(0,round((time.perf_counter()-st.session_state[timer_key])*1000))
-        st.caption('Switch between A and B to compare at full size, then choose your favorite.')
+        st.caption('Switch A / B, then choose your favorite.')
         shown=st.radio('Preview option',['A','B'],horizontal=True,
                        key=f'pair-preview:{task}:{pair.pair_id}')
         cid=left if shown=='A' else right
@@ -71,10 +56,12 @@ def render(storage,user,ranker):
             storage.record_choice(user,pair,left,right,None,response_time())
             del st.session_state[timer_key]
             st.rerun()
-        st.caption('Both options come from the same photo, so you can focus on the difference.')
+        with st.expander('How comparisons work'):
+            st.write('Both options use the same photo. Framing changes the crop; color changes the look.')
+            st.caption(selection['reason'])
     else:
         st.success('You’ve viewed every option in this set.')
-    theme.step('Lock in this channel')
+
     ready_to_train=decisive>=6 and readiness['label']!='Ready'
     if readiness['load_error']:
         st.warning('We could not verify the saved profile. Save this channel again to repair it.')
@@ -91,14 +78,16 @@ def render(storage,user,ranker):
         except Exception as error:
             st.error(f'We could not save your preferences: {error}')
 
+    _creator_style(storage,user)
+
 
 def _creator_style(storage,user):
     from services.creator_style_service import load_style,save_style,profile_path
     from candidates.images import load_upload
-    with st.expander('Learn from a creator · reference photos'):
+    with st.expander('Optional · Learn from a creator'):
         from ui.instagram_view import render as instagram_import
         instagram_import(storage,user)
-        st.caption('Import photos you own or have permission to use. Instagram links are source notes; automatic Instagram import is not connected.')
+        st.caption('Or upload 3–12 reference photos you have permission to use.')
         current=load_style(storage,user)
         source=st.text_input('Creator name or Instagram link',value=current.get('source','') if current else '',max_chars=300)
         files=st.file_uploader('Choose 3–12 reference photos',type=['jpg','jpeg','png','webp'],accept_multiple_files=True,key='creator-photos')

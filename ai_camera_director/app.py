@@ -66,25 +66,26 @@ with st.sidebar:
     composition_state=theme.profile_readiness(ranker,user,'composition',composition_count)
     color_state=theme.profile_readiness(ranker,user,'color',color_count)
     theme.sidebar_readiness(composition_state['label'],color_state['label'])
-    st.divider()
-    st.caption('Photos and choices are processed on the server. Live video is transmitted for processing; only selected frames are saved.' if hosted else 'Photos and choices are processed on this computer.')
-    st.download_button(
-        'Download my profile data',
-        json.dumps(store.export(user),indent=2,ensure_ascii=False),
-        file_name=f'camera-director-{user}.json',
-        mime='application/json',
-        key='export-profile-json',
-        width='stretch',
-    )
-    if any(pair.pair_id.startswith('part-a:') for pair in store.pairs()):
+    with st.expander('Privacy and data export'):
+        st.divider()
+        st.caption('Photos and choices are processed on the server. Live video is transmitted for processing; only selected frames are saved.' if hosted else 'Photos and choices are processed on this computer.')
         st.download_button(
-            'Download Part A responses',
-            part_a_response_csv(store,user),
-            file_name=f'camera-director-{user}-part-a.csv',
-            mime='text/csv',
-            key='export-part-a-csv',
+            'Download my profile data',
+            json.dumps(store.export(user),indent=2,ensure_ascii=False),
+            file_name=f'camera-director-{user}.json',
+            mime='application/json',
+            key='export-profile-json',
             width='stretch',
         )
+        if any(pair.pair_id.startswith('part-a:') for pair in store.pairs()):
+            st.download_button(
+                'Export comparison choices',
+                part_a_response_csv(store,user),
+                file_name=f'camera-director-{user}-part-a.csv',
+                mime='text/csv',
+                key='export-part-a-csv',
+                width='stretch',
+            )
 hero_copy={
     'Choose what you like':('CALIBRATE YOUR EYE','Your taste, translated.','Choose between controlled alternatives. The director learns the framing and color decisions that feel like you.'),
     'Try a photo':('LIVE DIRECTION','Compose in motion.','Track the subject live or bring a photograph. Get a frame and finish shaped by your personal visual profile.'),
@@ -97,9 +98,8 @@ if requested in destinations:
 page=st.radio('Camera Director',destinations,horizontal=True,key='main_navigation',
     format_func=lambda value:dict(zip(destinations,['1 · Taste','2 · Camera','3 · Results']))[value])
 if hosted:
-    st.caption('Photos are uploaded to the server for processing. This is a temporary demo session; download your results before leaving.')
     hero_copy['Try a photo']=('AI DIRECTOR','Compose with your taste.','Get live framing guidance, capture a frame, or upload a photo for personalized framing and color.')
-theme.hero(*hero_copy[page])
+st.title({'Choose what you like':'Find your taste','Try a photo':'Direct a photo','View results':'Your final photo'}[page])
 if page!='Try a photo': upload_view.cleanup_live_session()
 if page=='Choose what you like': preference_view.render(store,user,ranker)
 elif page=='Try a photo': upload_view.render(store,user,ranker,baseline)

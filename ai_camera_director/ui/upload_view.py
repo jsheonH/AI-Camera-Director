@@ -73,7 +73,9 @@ def _live_capture(user, ranker=None):
             guidance_provider=provider, redetect_interval=45, min_redetect_gap=15)
         st.session_state.pop(capture_key,None)
     tracker=st.session_state[tracker_key]
-    st.caption('Blue corners show the target subject position and size. Match the solid tracking box to them; green means aligned. Reframe after changing scenes.')
+    with st.expander('How Live Director works'):
+        st.write('Match the subject to the blue corners. Green means aligned. Use Reframe target after changing scenes.')
+        st.caption('Live video is processed on the server. Only a captured frame enters photo analysis.')
     if st.button('Reframe target',key='reset-live-target'):
         tracker.reset()
     st.caption(('Creator-inspired live framing' if creator_active else 'Personalized live framing - using your saved taste') if tracker.guidance_provider else 'Standard live framing - save your framing taste to personalize')
@@ -85,8 +87,7 @@ def _live_capture(user, ranker=None):
     def video_frame_callback(frame):
         return _process_live_frame(tracker,frame)
 
-    st.caption('Live video stays in memory. A photo is retained in this session only when you choose “Use current frame.”')
-    st.info('Tap START and allow camera access. On a phone, open the HTTPS site directly in Safari or Chrome.')
+    st.caption('Tap START and allow camera access.')
     try:
         configured=os.environ.get('DIRECTOR_RTC_CONFIG')
         if not configured:
@@ -154,8 +155,6 @@ _box_editor=components.declare_component('subject_box_editor',path=str(Path(__fi
 
 def render(storage,user,ranker,baseline):
     still_only=os.environ.get('DIRECTOR_MOBILE_STILL')=='1'
-    theme.section('CAPTURE STUDIO','Direct your next frame','Take or upload a photograph. Your saved taste guides the result.' if still_only else 'Start live, capture a still or upload a photograph. Subject tracking and your saved taste guide the result.')
-    theme.step('1 · Choose a source')
     sources=['Use camera','Upload a photo'] if still_only else ['Upload a photo','Use camera','Live director','Demo image']
     source=st.radio('Photo source',sources,horizontal=True,key='photo_source')
     if source!='Live director' and isinstance(st.session_state.get('_live_tracker'),LiveSubjectTracker):
@@ -197,11 +196,12 @@ def render(storage,user,ranker,baseline):
         else:
             st.rerun()
     theme.step('2 · Confirm the subject')
-    theme.status_grid([
-        ('Detection',method.replace('_',' ')),('Confidence',f'{confidence:.0%}'),
-        ('Frame',f'{w} × {h}'),
-    ])
-    st.write('**Choose your subject.** Boxes are detected automatically by YOLO.')
+    with st.expander('Detection details'):
+        theme.status_grid([
+            ('Detection',method.replace('_',' ')),('Confidence',f'{confidence:.0%}'),
+            ('Frame',f'{w} × {h}'),
+        ])
+    st.caption('Choose the subject to emphasize.')
     @st.cache_data(show_spinner=False,max_entries=8)
     def objects_for_photo(raw):
         from PIL import Image
@@ -247,7 +247,8 @@ def render(storage,user,ranker,baseline):
         draw.text((item['bbox'][0]+4,item['bbox'][1]+4),f"{i+1}: {item['label']}",fill='#55f5d3' if i==selected else '#aaaaaa')
     if framing_mode=='Portrait crop': draw.rectangle(bbox,outline='#ffb547',width=4)
     st.image(preview,caption='Cyan: full subject for color protection. Portrait mode uses a detected face for framing.',width='stretch')
-    st.caption('YOLO recognizes common object categories. Select another detected object if the automatic choice is wrong.')
+    with st.expander('How subject selection and cropping work'):
+        st.write('The highlighted object guides framing. Portrait mode protects the face and allows a tighter crop. Keep whole subject preserves the complete detected object.')
     valid=True
     theme.step('3 · Create your direction')
     if st.button('Analyze & view results',type='primary',disabled=not valid,width='stretch'):
