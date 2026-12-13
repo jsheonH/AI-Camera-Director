@@ -9,7 +9,7 @@ from adapters import get_ranking_adapter, get_baseline_adapter, get_candidate_ad
 from services.guidance_service import build_composition_guidance
 
 
-def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None):
+def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candidate_adapter=None,protection_bbox=None,keep_whole_subject=True):
     start=time.perf_counter(); sid=image_id(image)
     rid=uuid.uuid4().hex
     output=storage.root/'results'/rid
@@ -18,10 +18,25 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
     baseline=baseline or get_baseline_adapter()
     candidate_adapter=candidate_adapter or get_candidate_adapter()
     crops=candidate_adapter.composition(image,sid,bbox,output/'composition')
+    protection_bbox=protection_bbox or bbox
+    if keep_whole_subject:
+        def preserves_subject(candidate):
+            rect=candidate.params.get('crop_xywh')
+            if rect is None:
+                with Image.open(candidate.image_path) as im:
+                    return im.size==image.size
+            x,y,w,h=rect
+            l,t,r,b=protection_bbox
+            return x<=l and y<=t and x+w>=r and y+h>=b
+        crops=[c for c in crops if preserves_subject(c)]
     colors=candidate_adapter.color(image,sid,output/'color')
     candidates={'composition':crops,'color':colors}
     baselines={'composition':baseline.composition_baseline(image,sid,bbox,output/'composition'),
                'color':baseline.color_baseline(image,sid,output/'color')}
+    if keep_whole_subject and not preserves_subject(baselines['composition']):
+        from schemas import Candidate
+        baselines['composition']=Candidate('safe-original',sid,'composition',original,
+            {'crop_xywh':[0,0,*image.size]},list(bbox))
     tasks={}
     for task,pool in candidates.items():
         fallback=False; reason=None; model=None; scores=[]; winner=baselines[task]
@@ -48,6 +63,22 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                 winner=by_id[max(scores,key=lambda s:s.score).candidate_id]
         except Exception as error:
             fallback=True; reason=f'Model unavailable ({type(error).__name__}): {error}'
+        from services.creator_style_service import load_style,style_scores,normalized
+        creator=load_style(storage,user)
+        creator_applied=False
+        if creator and creator['strength']>0 and len(pool)>=2:
+            reference=style_scores(creator,task,pool)
+            if reference is not None:
+                import numpy as np
+                alpha=creator['strength']
+                if scores:
+                    mapping={score.candidate_id:score.score for score in scores}
+                    personal=normalized([mapping[c.candidate_id] for c in pool])
+                    combined=(1-alpha)*personal+alpha*normalized(reference)
+                else:
+                    combined=normalized(reference)
+                winner=pool[int(np.argmax(combined))]
+                fallback=False;reason=None;creator_applied=True
         guidance=None
         if task=='composition' and winner.subject_bbox is not None:
             with Image.open(winner.image_path) as target_image:
@@ -56,6 +87,8 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                 bbox,winner.subject_bbox,image.size,target_size
             ))
         tasks[task]={'baseline':asdict(baselines[task]),'personalized':asdict(winner),
+                     'creator_style_applied':creator_applied,
+                     'recommendation_source':'creator_reference' if creator_applied else ('standard' if fallback else 'personal'),
                      'candidate_count':len(pool),'fallback':fallback,'fallback_reason':reason,
                      'model_version':model.get('version') if model else None,
                      'model_kind':model.get('kind') if model else None,
@@ -63,7 +96,9 @@ def run_personalization(storage,user,image,bbox,ranker=None,baseline=None,candid
                      'candidate_label':candidate_adapter.label,
                      'scores':[asdict(s) for s in scores],
                      'guidance':guidance,
-                     'source_subject_bbox':[float(value) for value in bbox]}
+                     'source_subject_bbox':[float(value) for value in (protection_bbox if task=='color' else bbox)],
+                     'protection_bbox':list(protection_bbox),
+                     'keep_whole_subject':keep_whole_subject}
     result=ResultBundle(rid,user,sid,original,tasks,round((time.perf_counter()-start)*1000,1))
     storage.save_result(result)
     return result

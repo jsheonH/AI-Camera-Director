@@ -21,3 +21,6 @@ Thumbs.db
 
 # Generated comparison panels (tools/make_demo_examples.py); regenerate with the demo profile
 demo/examples/
+
+# Private local settings
+**/.streamlit/secrets.toml

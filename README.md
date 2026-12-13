@@ -57,3 +57,12 @@ cd ai_camera_director
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
+
+
+### joseph-dev preview
+
+Includes automatic YOLO subject selection and pose-aware portrait framing, combined crop/color export, large-image A/B comparison, creator reference matching for photos and Live Director, and optional Apify public Instagram import.
+
+For Streamlit Community Cloud, select branch `joseph-dev`, entry point `cloud_app.py`, and Python 3.11. Set `APIFY_API_TOKEN` in the app's Secrets (never in Git). In Taste, open **Learn from a creator**, enter one public username, confirm usage permission, and fetch up to 12 posts. Check run status, select 3–12 photos, then build the style. The UI requests a US$0.10 maximum run charge; this uses the owner's Apify credits. Start with a supervised demo. This is a public-profile import, not Instagram OAuth or access to private accounts. Import availability depends on Apify and Instagram; live end-to-end testing with the configured token is still required.
+
+Reference matching uses feature distances and optional blending with the A/B ranker; it does not fine-tune a generative model. YOLOv8n and pose weights are included for deterministic startup. Review Ultralytics licensing before commercial distribution.

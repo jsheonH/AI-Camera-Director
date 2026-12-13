@@ -47,11 +47,22 @@ def _color_preview(original_path,graded_path,strength_percent,protect,bbox):
 
 def _comparison_image_data(task,original_path,candidate_path,bbox):
     if task=='color':
-        return _color_preview(original_path,candidate_path,100,bool(bbox),bbox)
+        return _color_preview(original_path,candidate_path,100,False,bbox)
     return candidate_path
 
 
+def _limited_crops(item):
+    return (item.get('fallback') and
+            str(item.get('fallback_reason', '')).startswith('Only one feasible crop'))
+
+
 def _show_guidance(item):
+    if _limited_crops(item):
+        st.markdown('#### Frame your next shot')
+        st.info('No alternative framing is available from the current crop options. '
+                'This does not mean your original framing is the best match for your taste.')
+        st.caption('Check that the subject box fits your subject, or try a wider shot to explore more framing options.')
+        return
     guidance=item.get('guidance')
     if not guidance:
         st.caption('Generate a new result to see in-camera framing guidance.'); return
@@ -67,12 +78,13 @@ def render(storage,user):
     result=storage.latest_result(user)
     if not result:
         st.info('Try a photo first, then come back here to see your recommendations.'); return
+    _final_photo(result)
     task=st.radio('What would you like to compare?',['composition','color'],horizontal=True,
                   format_func=lambda s:'Framing' if s=='composition' else 'Color',key='compare_task')
     item=result['tasks'][task]
     theme.status_grid([
         ('Channel','Framing' if task=='composition' else 'Color'),
-        ('Direction','Standard mode' if item['fallback'] else 'Personal profile'),
+        ('Direction','Creator reference blend' if item.get('creator_style_applied') else ('Standard mode' if item['fallback'] else 'Personal profile')),
         ('Options explored',item.get('candidate_count','—')),
         ('Processing',f'{result.get("elapsed_ms",0):.0f} ms'),
     ])
@@ -85,6 +97,9 @@ def render(storage,user):
         if current and current.get('is_personalized') and current.get('version')!=item.get('model_version'):
             st.info('You saved your taste for this category after these results were made. '
                     'Go to “Try a photo” and generate your results again to see your personal version.')
+        elif task=='composition' and _limited_crops(item):
+            st.info('Your personal framing profile is ready, but this photo has fewer than two feasible crop options. '
+                    'We’re showing the standard framing result instead.')
         else:
             st.info('Your personal recommendation is not ready yet, so we’re showing the standard recommendation. '
                     f'Reason: {item.get("fallback_reason") or "unknown"}')
@@ -118,7 +133,7 @@ def render(storage,user):
             st.markdown('#### Tune the look')
             bbox=tuple(item.get('source_subject_bbox') or ())
             protect=st.checkbox(
-                'Protect the subject',value=True,key='protect_subject',
+                'Protect the subject',value=False,key=f'protect_subject-{result["result_id"]}',
                 disabled=not bbox,
                 help='Uses a soft foreground estimate to keep subject colors more natural.'
             )
@@ -130,10 +145,38 @@ def render(storage,user):
         paths=[result['original_path'],item['baseline']['image_path'],item['personalized']['image_path']]
         # Keys use the column slot, not the label: on fallback two columns share a label.
         slots=['original','baseline','personalized']
-        for index,(col,slot,label,path) in enumerate(zip(st.columns(3),slots,labels,paths)):
+        layout=st.radio('Comparison layout',['Large image','Side by side'],horizontal=True,key='comparison_layout')
+        indices=list(range(2 if item['fallback'] else 3))
+        if layout=='Large image':
+            selected=st.radio('Show image',indices,format_func=lambda i:labels[i],horizontal=True,key=f'image-choice-{task}')
+            indices=[selected]
+        columns=st.columns(len(indices))
+        for col,index in zip(columns,indices):
+            slot,label,path=slots[index],labels[index],paths[index]
             with col:
                 image_data=(Path(path).read_bytes() if task!='color' or index==0 else
                             _color_preview(result['original_path'],path,strength,protect,bbox))
                 theme.option_label(label); st.image(image_data,width='stretch')
                 st.download_button('Download PNG',image_data,
                                    file_name=f'{task}-{slot}.png',mime='image/png',key=f'download-{task}-{slot}')
+
+
+def _final_photo(result):
+    with st.expander('Final photo · crop + color',expanded=True):
+        color=result['tasks']['color']
+        st.caption('Framing and color are selected independently. Enable subject protection only if you want to preserve the original subject colors.')
+        framing=result['tasks']['composition']['personalized']
+        bbox=tuple(color.get('source_subject_bbox') or ())
+        key=result['result_id']
+        strength=st.slider('Final color strength',0,100,100,5,key=f'final-strength-{key}')
+        protect=st.checkbox('Protect subject in final photo',value=False,disabled=not bbox,key=f'final-protect-{key}')
+        raw=_color_preview(result['original_path'],color['personalized']['image_path'],strength,protect,bbox)
+        with Image.open(BytesIO(raw)) as image:
+            params=framing.get('params') or framing.get('parameters') or {}
+            rect=params.get('crop_xywh')
+            if rect:
+                x,y,w,h=rect
+                image=image.crop((x,y,x+w,y+h))
+            final=_png_bytes(image)
+        st.image(final,caption='Final framing and color',width='stretch')
+        st.download_button('Download final photo',final,file_name='camera-director-final.png',mime='image/png',key=f'final-download-{key}')

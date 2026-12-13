@@ -116,6 +116,11 @@ class LiveSubjectTracker:
             self._last_detection_frame = None
             self._target_box = None
             self._aligned_since = None
+            self._scene_signature = None
+            self._scene_changes = 0
+            self._unreliable_frames = 0
+            self._reacquiring = 0
+            self._last_auto_reset = -90
 
     def _detect(self, rgb: np.ndarray, gray: np.ndarray) -> None:
         detection = self._detector(Image.fromarray(rgb))
@@ -222,7 +227,28 @@ class LiveSubjectTracker:
                 self._points = None
                 self._bbox = None
                 self._last_detection_frame = None
-            periodic = shape_changed or self._frame_count % self.redetect_interval == 0
+            signature=cv2.resize(gray,(32,24)).astype(np.float32)
+            difference=(float(np.mean(np.abs(signature-self._scene_signature)))
+                        if self._scene_signature is not None else 0.0)
+            self._scene_changes=self._scene_changes+1 if difference>55 else 0
+            if self._scene_signature is None or difference<=55:
+                self._scene_signature=signature
+            scene_changed=self._scene_changes>=5
+            lost=self._unreliable_frames>=30
+            if (scene_changed or lost) and self._frame_count-self._last_auto_reset>=90:
+                self._target_box=None
+                self._aligned_since=None
+                self._points=None
+                self._bbox=None
+                self._last_detection_frame=None
+                self._reacquiring=1
+                self._unreliable_frames=0
+                self._scene_changes=0
+                self._scene_signature=signature
+                self._last_auto_reset=self._frame_count
+                if self.guidance_provider is not None:
+                    self.guidance_provider.reset()
+            periodic = self._bbox is None or shape_changed or self._frame_count % self.redetect_interval == 0
             tracked = False if periodic else self._track(gray)
             detection_due = (
                 self._last_detection_frame is None
@@ -258,8 +284,13 @@ class LiveSubjectTracker:
                 self._aligned_since = None
                 if self.guidance_provider is not None:
                     self.guidance_provider.reset()
+            reliable=self._confidence>=0.4 and self._method not in ('holding','detector:fallback')
+            self._unreliable_frames=0 if reliable else self._unreliable_frames+1
+            if self._reacquiring:
+                self._reacquiring=self._reacquiring+1 if reliable else 1
+                if self._reacquiring>=9: self._reacquiring=0
             self._guidance = live_framing_guidance(self._bbox, width, height)
-            if self.guidance_provider is not None:
+            if self.guidance_provider is not None and not self._reacquiring:
                 try:
                     self._guidance = self.guidance_provider(rgb, self._bbox)
                 except Exception:
@@ -278,6 +309,10 @@ class LiveSubjectTracker:
                 x = max(0,min(1-bw,cx-bw/2))
                 y = max(0,min(1-bh,max(0.045,t/height)))
                 self._target_box = [x,y,x+bw,y+bh]
+            if self._reacquiring:
+                self._target_box=None
+                self._aligned_since=None
+                self._guidance='Finding your subject - hold steady'
             finished = time.perf_counter()
             self._latency_ms = round((finished - started) * 1000, 1)
             if self._last_finished is not None and finished > self._last_finished:
@@ -318,14 +353,18 @@ class LiveSubjectTracker:
             cv2.putText(output,label,(12,height-14),cv2.FONT_HERSHEY_SIMPLEX,0.5,color,1,cv2.LINE_AA)
             if aligned:
                 cv2.rectangle(output,(3,3),(width-4,height-4),color,4)
-        panel_height = min(72, max(48, height // 8))
-        overlay = output.copy()
-        cv2.rectangle(overlay, (0, 0), (width, panel_height), (12, 14, 20), -1)
-        cv2.addWeighted(overlay, 0.78, output, 0.22, 0, output)
-        font_scale = max(0.45, min(0.75, width / 1000))
-        cv2.putText(output, self._guidance, (16, 27), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (240, 246, 248), 2, cv2.LINE_AA)
-        status = f"{self._method}  {self._confidence:.0%}  {self._fps:.1f} fps  {self._latency_ms:.0f} ms"
-        cv2.putText(output, status, (16, min(panel_height - 10, 55)), cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.72, (183, 255, 74), 1, cv2.LINE_AA)
+        font_scale=max(0.38,min(0.65,width/1000))
+        words=self._guidance.split();lines=[];line=''
+        for word in words:
+            trial=(line+' '+word).strip()
+            if cv2.getTextSize(trial,cv2.FONT_HERSHEY_SIMPLEX,font_scale,1)[0][0]>width-24 and line:
+                lines.append(line);line=word
+            else:line=trial
+        if line:lines.append(line)
+        panel_height=min(height-42,26+22*len(lines))
+        cv2.rectangle(output,(0,0),(width,panel_height),(12,14,20),-1)
+        for i,line in enumerate(lines):
+            cv2.putText(output,line,(12,22+i*22),cv2.FONT_HERSHEY_SIMPLEX,font_scale,(240,246,248),1,cv2.LINE_AA)
         return output
 
     def snapshot(self) -> TrackingSnapshot | None:

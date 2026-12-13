@@ -53,7 +53,16 @@ class PartACandidateAdapter:
                     box, width, height, factor, level, out_size=96
                 )
                 if rect is None:
-                    continue
+                    # Slide a crop into the feasible interval instead of rejecting
+                    # it just because its original centered position crossed an edge.
+                    params = crop_params(box, width, height, factor, level)
+                    cw,ch=params['zoom']*width,params['zoom']*height
+                    low_x,high_x=max(0,right-cw),min(left,width-cw)
+                    low_y,high_y=max(0,bottom-ch),min(top,height-ch)
+                    if low_x>high_x or low_y>high_y: continue
+                    cx,cy=(left+right)/2,(top+bottom)/2
+                    rect=(min(high_x,max(low_x,cx-params['fx']*cw)),
+                          min(high_y,max(low_y,cy-params['fy']*ch)),cw,ch)
                 crop_left = max(0, min(round(rect[0]), width - 1))
                 crop_top = max(0, min(round(rect[1]), height - 1))
                 crop_width = min(round(rect[2]), width - crop_left)

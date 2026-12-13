@@ -45,6 +45,7 @@ def _load_yolo():
         candidates = [Path(configured).expanduser()] if configured else [
             Path(__file__).resolve().parents[1] / "yolov8n.pt",
             Path.cwd() / "yolov8n.pt",
+            Path(__file__).resolve().parents[1] / "ai_camera_director" / "yolov8n.pt",
         ]
         model_path = next((path for path in candidates if path.is_file()), None)
         if model_path is None:

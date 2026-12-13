@@ -10,10 +10,14 @@ from services.guidance_service import build_composition_guidance
 
 
 class LivePreferenceGuidance:
-    def __init__(self, metadata):
-        self.model = load_part_b_model(metadata['model_path'])
-        if self.model.kind != 'composition' or not self.model.is_personalized:
+    def __init__(self, metadata, creator=None):
+        self.creator=creator if creator and creator.get('strength',0)>0 and creator['features'].get('composition') else None
+        self.model = load_part_b_model(metadata['model_path']) if metadata else None
+        if self.model is not None and (self.model.kind != 'composition' or not self.model.is_personalized):
             raise ValueError('A personalized composition model is required')
+        if self.model is None and self.creator is None:
+            raise ValueError('A personal model or composition references are required')
+        self.label='Creator style' if self.creator else 'Personal profile'
         self.updated = 0.0
         self.message = 'Personal profile: analyzing framing...'
         self._lock = threading.Lock()
@@ -34,7 +38,7 @@ class LivePreferenceGuidance:
             if self.target is not None:
                 h, w = rgb.shape[:2]
                 target = [self.target[0]*w,self.target[1]*h,self.target[2]*w,self.target[3]*h]
-                return 'Personal profile: ' + build_composition_guidance(bbox,target,(w,h),(w,h)).summary
+                return self.label + ': ' + build_composition_guidance(bbox,target,(w,h),(w,h)).summary
             if not self._busy and time.monotonic() - self.updated >= 1.0:
                 self._busy = True
                 generation = self._generation
@@ -78,13 +82,19 @@ class LivePreferenceGuidance:
             preview.thumbnail((320,320))
             features.append(composition_features(np.asarray(preview),
                 [box[0]/cw,box[1]/ch,box[2]/cw,box[3]/ch])[0])
-        scores = np.asarray(self.model.score(np.asarray(features)))
+        from services.creator_style_service import reference_scores,normalized
+        scores=np.asarray(self.model.score(np.asarray(features))) if self.model is not None else None
+        if self.creator:
+            reference=reference_scores(self.creator,'composition',features)
+            alpha=self.creator['strength']
+            scores=((1-alpha)*normalized(scores)+alpha*normalized(reference)
+                    if scores is not None else normalized(reference))
         if not np.isfinite(scores).all():
             raise ValueError('Invalid live preference scores')
         winner = int(np.argmax(scores))
         crop, box = options[winner]
         advice = build_composition_guidance(bbox, box, image.size, crop.size)
-        return 'Personal profile: ' + advice.summary, list(advice.target_bbox)
+        return self.label + ': ' + advice.summary, list(advice.target_bbox)
 
     def target_box(self):
         with self._lock:

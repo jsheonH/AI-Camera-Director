@@ -1,3 +1,5 @@
+import base64
+import streamlit.components.v1 as components
 from io import BytesIO
 from pathlib import Path
 import json
@@ -7,7 +9,7 @@ import streamlit as st
 from candidates.images import load_upload,image_id
 from demo_data import scene
 from services.recommendation_service import run_personalization
-from services.subject_detection_service import detect_subject
+from services.subject_detection_service import detect_subject, refine_subject_box, detect_objects, portrait_focus, analyze_portrait
 from services.live_tracking_service import LiveSubjectTracker
 from ui import theme
 
@@ -48,7 +50,12 @@ def _live_capture(user, ranker=None):
     except Exception:
         st.warning('Your saved framing profile could not be loaded. Standard guidance is active.')
     version = metadata.get('version') if metadata and metadata.get('is_personalized') else None
-    owner = (user, version)
+    from services.creator_style_service import load_style
+    import hashlib
+    creator=load_style(ranker.storage,user) if ranker and hasattr(ranker,'storage') else None
+    creator_active=bool(creator and creator.get('strength',0)>0 and creator['features'].get('composition'))
+    creator_version=hashlib.sha256(json.dumps(creator,sort_keys=True).encode()).hexdigest() if creator_active else None
+    owner = (user, version, creator_version)
     owner_key='_live_tracker_owner'
     tracker_key='_live_tracker'
     capture_key='_live_capture'
@@ -56,9 +63,9 @@ def _live_capture(user, ranker=None):
         old=st.session_state.get(tracker_key)
         if isinstance(old,LiveSubjectTracker): old.reset()
         provider = None
-        if version:
+        if version or creator_active:
             try:
-                provider = LivePreferenceGuidance(metadata)
+                provider = LivePreferenceGuidance(metadata if version else None,creator)
             except Exception:
                 st.warning('Personal guidance is unavailable. Standard framing is active.')
         st.session_state[owner_key]=owner
@@ -69,7 +76,7 @@ def _live_capture(user, ranker=None):
     st.caption('Blue corners show the target subject position and size. Match the solid tracking box to them; green means aligned. Reframe after changing scenes.')
     if st.button('Reframe target',key='reset-live-target'):
         tracker.reset()
-    st.caption('Personalized live framing - using your saved taste' if tracker.guidance_provider else 'Standard live framing - save your framing taste to personalize')
+    st.caption(('Creator-inspired live framing' if creator_active else 'Personalized live framing - using your saved taste') if tracker.guidance_provider else 'Standard live framing - save your framing taste to personalize')
 
     if not LIVE_VIDEO_AVAILABLE:
         st.warning('Live director is unavailable. Install the project requirements, or use the still camera.')
@@ -108,9 +115,9 @@ def _live_capture(user, ranker=None):
         video_frame_callback=video_frame_callback,
         media_stream_constraints={'video':{
             'facingMode':{'ideal':'environment' if camera=='Rear camera' else 'user'},
-            'width':{'ideal':640,'max':960},
-            'height':{'ideal':480,'max':720},
-            'frameRate':{'ideal':15,'max':20},
+            'width':{'ideal':640,'max':640},
+            'height':{'ideal':480,'max':480},
+            'frameRate':{'ideal':12,'max':15},
         },'audio':False},
         async_processing=True,
         on_video_ended=tracker.reset,
@@ -142,6 +149,8 @@ def _live_capture(user, ranker=None):
             st.session_state['_analyze_live_capture']=True
     return st.session_state.get(capture_key)
 
+
+_box_editor=components.declare_component('subject_box_editor',path=str(Path(__file__).parent/'box_editor'))
 
 def render(storage,user,ranker,baseline):
     still_only=os.environ.get('DIRECTOR_MOBILE_STILL')=='1'
@@ -192,24 +201,59 @@ def render(storage,user,ranker,baseline):
         ('Detection',method.replace('_',' ')),('Confidence',f'{confidence:.0%}'),
         ('Frame',f'{w} × {h}'),
     ])
-    st.write('**Subject acquired.** Fine-tune the box if anything was missed.')
-    a,b=st.columns(2)
-    with a:
-        x=st.slider('Subject horizontal range (%)',0,100,
-                    (int(default_box[0]/w*100),int(default_box[2]/w*100)),key=f'box-x-{sid}')
-    with b:
-        y=st.slider('Subject vertical range (%)',0,100,
-                    (int(default_box[1]/h*100),int(default_box[3]/h*100)),key=f'box-y-{sid}')
-    bbox=[x[0]*w/100,y[0]*h/100,x[1]*w/100,y[1]*h/100]
-    preview=image.copy(); ImageDraw.Draw(preview).rectangle(bbox,outline='#55f5d3',width=5)
-    st.image(preview,caption='Keep the whole subject inside the cyan box',width='stretch')
-    valid=x[0]<x[1] and y[0]<y[1]
-    if not valid: st.error('The subject box must have positive width and height.')
+    st.write('**Choose your subject.** Boxes are detected automatically by YOLO.')
+    @st.cache_data(show_spinner=False,max_entries=8)
+    def objects_for_photo(raw):
+        from PIL import Image
+        return detect_objects(Image.open(BytesIO(raw)))
+    if st.button('Re-detect objects'):
+        objects_for_photo.clear()
+    encoded=BytesIO();image.save(encoded,format='PNG')
+    try:
+        with st.spinner('Detecting objects…'):
+            objects=objects_for_photo(encoded.getvalue())
+    except Exception as error:
+        st.error(f'Object detection unavailable: {error}')
+        return
+    if not objects:
+        st.info('No recognizable object found. Try a clearer or wider photo with your subject visible.')
+        return
+    selected=st.selectbox('Main subject',range(len(objects)),
+        format_func=lambda i:f"{i+1} · {objects[i]['label']} ({objects[i]['confidence']:.0%})",key=f'object-{sid}')
+    subject=objects[selected]
+    protection_bbox=list(subject['bbox'])
+    bbox=list(protection_bbox)
+    framing_mode='Keep whole subject'
+    if subject['label']=='person':
+        try:
+            pose=analyze_portrait(image,protection_bbox)
+        except Exception:
+            pose=None
+        if pose:
+            st.caption(f"Detected portrait type: {pose['kind']} · {pose['visible_keypoints']} visible body landmarks")
+        face=portrait_focus(image,protection_bbox) or (pose.get('focus') if pose else None)
+        if face:
+            framing_mode=st.radio('Framing style',['Portrait crop','Keep whole subject'],horizontal=True,index=1 if pose and pose['kind']=='Full body' else 0,key=f'pose-framing-v3-{sid}')
+            if framing_mode=='Portrait crop':
+                bbox=face
+                st.caption('Portrait framing protects the detected face and allows the body to extend beyond the crop. The full-person box is used for color protection only.')
+            else:
+                st.caption('The full person stays inside the crop. A subject near the edge may leave little room to crop.')
+        else:
+            st.caption('No clear face detected. Keeping the full person to avoid guessing a head position.')
+    preview=image.copy();draw=ImageDraw.Draw(preview)
+    for i,item in enumerate(objects):
+        draw.rectangle(item['bbox'],outline='#55f5d3' if i==selected else '#888888',width=5 if i==selected else 2)
+        draw.text((item['bbox'][0]+4,item['bbox'][1]+4),f"{i+1}: {item['label']}",fill='#55f5d3' if i==selected else '#aaaaaa')
+    if framing_mode=='Portrait crop': draw.rectangle(bbox,outline='#ffb547',width=4)
+    st.image(preview,caption='Cyan: full subject for color protection. Portrait mode uses a detected face for framing.',width='stretch')
+    st.caption('YOLO recognizes common object categories. Select another detected object if the automatic choice is wrong.')
+    valid=True
     theme.step('3 · Create your direction')
     if st.button('Analyze & view results',type='primary',disabled=not valid,width='stretch'):
         try:
             with st.spinner('Creating your recommendations…'):
-                result=run_personalization(storage,user,image,bbox,ranker,baseline)
+                result=run_personalization(storage,user,image,bbox,ranker,baseline,protection_bbox=protection_bbox,keep_whole_subject=framing_mode=='Keep whole subject')
             st.session_state['generated_result_id']=result.result_id
             st.session_state['_navigate_to']='View results'
         except Exception as error:
