@@ -160,3 +160,42 @@ def test_invalid_score_results_fall_back_safely(tmp_path,caplog,kind):
     assert meta['mode']=='diversity'
     assert meta['status']=='scoring_unavailable'
     assert 'Active-query scoring unavailable for color' in caplog.text
+
+
+def test_clear_visual_difference_precedes_model_uncertainty(tmp_path):
+    store,pairs,_=build_store(tmp_path)
+    changed=Path(tmp_path)/'changed.png'
+    Image.new('RGB',(160,160),'white').save(changed)
+    candidate=store.candidate('c3-b');candidate.image_path=str(changed)
+    store.put_candidate(candidate)
+    scores={f'c{i}-{side}':0 for i in (1,2,3) for side in ('a','b')}
+    scores['c3-a']=4
+    selected,meta=select_pending_pair(store,'alice','color',FixedRanker(scores,personalized_model()))
+    assert selected.pair_id=='p3'
+    assert not meta['quality_fallback']
+
+
+def test_portrait_balance_works_before_first_model(tmp_path,monkeypatch):
+    from services import preference_service as service
+    store=Storage(tmp_path)
+    for index,kind in enumerate(('full_body','full_body','half_body','close_portrait')):
+        path=Path(tmp_path)/f'{index}.png'
+        Image.new('RGB',(64,64),'gray').save(path)
+        for side in ('a','b'):
+            store.put_candidate(Candidate(f'{index}-{side}',f'source-{index}','composition',str(path),
+                {'subject_context':{'portrait_type':kind}}))
+        store.put_pair(Pair(f'p{index}','composition',f'{index}-a',f'{index}-b','train'))
+    monkeypatch.setattr(service,'_pair_difference',lambda *args:.2)
+    first=next(p for p in store.pairs('composition','train') if p.pair_id=='p0')
+    store.record_choice('alice',first,first.candidate_a,first.candidate_b,first.candidate_a)
+    selected,meta=select_pending_pair(store,'alice','composition',FixedRanker())
+    assert meta['portrait_type'] in ('half_body','close_portrait')
+    assert selected.pair_id!='p1'
+    assert meta['context_counts']['full_body']==1
+
+
+def test_identical_only_dataset_explicitly_falls_back(tmp_path):
+    store,_,_=build_store(tmp_path)
+    selected,meta=select_pending_pair(store,'alice','color',FixedRanker())
+    assert selected is not None
+    assert meta['quality_fallback']

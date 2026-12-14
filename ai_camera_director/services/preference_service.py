@@ -4,6 +4,11 @@ import logging
 import math
 import random
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
 
 from scipy.special import expit
 
@@ -50,6 +55,64 @@ def _diverse_candidates(storage,task,pending,choices):
             if exposure[sources[pair.pair_id]]==minimum]
 
 
+@lru_cache(maxsize=4096)
+def _visual_difference(path_a,mtime_a,path_b,mtime_b):
+    """Compare the actual displayed frames, including crop/content differences."""
+    frames=[]
+    for path in (path_a,path_b):
+        with Image.open(path) as image:
+            frames.append(np.asarray(ImageOps.exif_transpose(image).convert('RGB').resize((64,64)),dtype=float)/255)
+    delta=frames[0]-frames[1]
+    return float(np.sqrt(np.mean(delta*delta)))
+
+
+def _pair_difference(storage,pair):
+    try:
+        a=Path(storage.candidate(pair.candidate_a).image_path)
+        b=Path(storage.candidate(pair.candidate_b).image_path)
+        return _visual_difference(str(a),a.stat().st_mtime_ns,str(b),b.stat().st_mtime_ns)
+    except (OSError,ValueError):
+        return None
+
+
+def _portrait_kind(storage,pair):
+    from services.context_learning_service import context_for
+    try:
+        value=context_for(storage.candidate(pair.candidate_a)).get('portrait_type','unknown')
+        return value if value in ('full_body','half_body','close_portrait','object') else 'unknown'
+    except Exception:
+        return 'unknown'
+
+
+def _question_pool(storage,user,task,pending,choices):
+    # Quality comes before source variety: an unseen duplicate is still a poor question.
+    differences={p.pair_id:_pair_difference(storage,p) for p in pending}
+    clear=[p for p in pending if differences[p.pair_id] is not None and differences[p.pair_id]>=.025]
+    # Never dead-end a legacy/missing-image dataset; mark this fallback explicitly.
+    quality_fallback=not clear
+    pool=clear or pending
+    diverse=_diverse_candidates(storage,task,pool,choices)
+    # Deterministic bounded window prevents running detection across the whole dataset.
+    window=sorted(diverse,key=lambda p:_tie_key(user,task,p.pair_id))[:48]
+    kinds={p.pair_id:_portrait_kind(storage,p) for p in window}
+    train={p.pair_id:p for p in storage.pairs(task,'train')}
+    viewed=Counter()
+    learned=Counter()
+    for c in choices:
+        pair=train.get(c['pair_id'])
+        if pair is None:continue
+        kind=_portrait_kind(storage,pair)
+        viewed[kind]+=1
+        if c.get('winner') is not None:learned[kind]+=1
+    # Portrait balancing applies to framing; color still benefits from scene diversity.
+    known=[p for p in window if kinds[p.pair_id]!='unknown']
+    if task=='composition' and known:
+        least=min((learned[kinds[p.pair_id]],viewed[kinds[p.pair_id]]) for p in known)
+        window=[p for p in known if (learned[kinds[p.pair_id]],viewed[kinds[p.pair_id]])==least]
+    return window,{'quality_fallback':quality_fallback,'kinds':kinds,'differences':differences,
+                   'context_counts':dict(learned)}
+
+
 def select_pending_pair(storage,user,task,ranker):
     """Choose a train pair using source diversity, then model uncertainty.
 
@@ -67,13 +130,16 @@ def select_pending_pair(storage,user,task,ranker):
             'model_version':None,'uncertainty':None,'stale':False,
         }
 
-    eligible=_diverse_candidates(storage,task,pending,choices)
+    eligible,pool_meta=_question_pool(storage,user,task,pending,choices)
     fallback=min(eligible,key=lambda pair:_tie_key(user,task,pair.pair_id))
     decisive=sum(choice['winner'] is not None for choice in choices)
     fallback_meta={
         'mode':'diversity','status':'no_model',
         'reason':'Selected to keep your questions balanced across different photos.',
         'model_version':None,'uncertainty':None,'stale':False,
+        'quality_fallback':pool_meta['quality_fallback'],
+        'portrait_type':pool_meta['kinds'][fallback.pair_id],
+        'context_counts':pool_meta['context_counts'],
     }
 
     try:
@@ -102,28 +168,20 @@ def select_pending_pair(storage,user,task,ranker):
             probability=float(expit(by_id[pair.candidate_a]-by_id[pair.candidate_b]))
             return abs(probability-.5)
 
-        from services.context_learning_service import context_for
-        from adapters.part_b_adapter import _features
-        from services.creator_style_service import feature_scale
-        import numpy as np
-        counts=Counter(context_for(storage.candidate(c['left_id'])).get('portrait_type','unknown')
-                       for c in choices if c.get('winner') is not None)
-        informative=[pair for pair in eligible if np.linalg.norm(
-            (_features(storage.candidate(pair.candidate_a))-_features(storage.candidate(pair.candidate_b)))/feature_scale(task))>.05]
-        search=informative or eligible
-        minimum=min(counts[context_for(storage.candidate(p.candidate_a)).get('portrait_type','unknown')] for p in search)
-        search=[p for p in search if counts[context_for(storage.candidate(p.candidate_a)).get('portrait_type','unknown')]==minimum]
+        search=eligible
         selected=min(
             search,
             key=lambda pair:(uncertainty(pair),_tie_key(user,task,pair.pair_id)),
         )
         return selected,{
             'mode':'active','status':'model_stale' if fallback_meta['stale'] else 'active',
-            'reason':('Adaptive question selected where your latest saved profile '
-                      'is least certain.'),
+            'reason':('Selected for a clear comparison and balanced photo coverage, then ranked by model uncertainty.'),
             'model_version':model.get('version'),
             'uncertainty':uncertainty(selected),
             'stale':fallback_meta['stale'],
+            'quality_fallback':pool_meta['quality_fallback'],
+            'portrait_type':pool_meta['kinds'][selected.pair_id],
+            'context_counts':pool_meta['context_counts'],
         }
     except Exception as error:
         LOGGER.warning('Active-query scoring unavailable for %s: %s',task,error)

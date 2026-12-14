@@ -43,3 +43,20 @@ The tool leaves one original photo out per fold and reports per-type sample coun
 ## Verification boundary
 
 Automated checks cover nonlinear/context fitting, fixed-scale invariance, type-matched references, API schema/cache/call cap/failure, seven-choice auto-fit integration, and tracker regression. OpenAI tests use mocked responses; real API performance, latency and cost require an owner-provided key and consented test photos. Mobile/live end-to-end testing remains necessary. No paid API calls were made during implementation.
+
+
+### Clearer and balanced A/B questions
+
+Question selection now compares 64×64 RGB previews of the actual candidate images.
+Pairs with RMS difference below 0.025 (RGB normalized to 0–1) are deferred whenever
+clearer pending pairs exist. This is a heuristic, not a perceptual quality guarantee.
+If no clear pairs remain, legacy pairs are allowed with `quality_fallback` metadata
+so the queue cannot dead-end. No choices or photos are deleted.
+
+Among clear pairs, least-exposed source photos are preferred. A deterministic window
+of up to 48 pairs bounds portrait inference; framing questions then prioritize types
+with fewer decisive answers, breaking ties by fewer total views. Unknown types do
+not displace known types within that window. Without a saved model the same quality
+and coverage policy applies; with a model, uncertainty breaks ties (24 scored pairs).
+This balances available data, not a newly generated portrait dataset, and needs a
+held-out evaluation before claiming faster learning.
