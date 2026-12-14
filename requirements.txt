@@ -1,1 +1,5 @@
+# Community Cloud entry-point dependencies. Keep Arrow explicit here so changes
+# trigger a full environment rebuild, rather than only a Python source rerun.
 -r ai_camera_director/requirements.txt
+pyarrow>=17,<18; python_version < "3.10"
+pyarrow>=22,<23; python_version >= "3.10"
