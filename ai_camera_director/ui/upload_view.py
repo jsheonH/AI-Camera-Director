@@ -109,20 +109,26 @@ def _live_capture(user, ranker=None):
     if os.environ.get('DIRECTOR_HOSTED')=='1' and not has_turn:
         st.caption('Live connection is network-dependent. If START cannot connect, the app owner needs to configure a TURN relay.')
     camera=st.radio('Live camera',['Rear camera','Front camera'],horizontal=True,key='live_camera_direction')
-    context=webrtc_streamer(
-        key='live-director-stream-'+('rear' if camera=='Rear camera' else 'front'),
-        mode=WebRtcMode.SENDRECV,
-        rtc_configuration=rtc_configuration,
-        video_frame_callback=video_frame_callback,
-        media_stream_constraints={'video':{
-            'facingMode':{'ideal':'environment' if camera=='Rear camera' else 'user'},
-            'width':{'ideal':640,'max':640},
-            'height':{'ideal':480,'max':480},
-            'frameRate':{'ideal':12,'max':15},
-        },'audio':False},
-        async_processing=True,
-        on_video_ended=tracker.reset,
-    )
+    try:
+        context=webrtc_streamer(
+            key='live-director-stream-'+('rear' if camera=='Rear camera' else 'front'),
+            mode=WebRtcMode.SENDRECV,
+            rtc_configuration=rtc_configuration,
+            video_frame_callback=video_frame_callback,
+            media_stream_constraints={'video':{
+                'facingMode':{'ideal':'environment' if camera=='Rear camera' else 'user'},
+                'width':{'ideal':640,'max':640},
+                'height':{'ideal':480,'max':480},
+                'frameRate':{'ideal':12,'max':15},
+            },'audio':False},
+            async_processing=True,
+            on_video_ended=tracker.reset,
+        )
+    except st.errors.StreamlitAPIException:
+        import logging
+        logging.getLogger(__name__).exception('Live Director component initialization failed')
+        st.error('Live Director could not initialize. Please try again after the app restarts. You can still use the camera or upload a photo.')
+        return st.session_state.get(capture_key)
     with st.expander('Camera did not start?'):
         st.markdown(
             'Allow camera access for this site, close other camera apps, then refresh. '
