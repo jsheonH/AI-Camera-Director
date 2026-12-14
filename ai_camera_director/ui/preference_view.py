@@ -36,7 +36,11 @@ def render(storage,user,ranker):
         if metadata.get('learning_status'):
             with st.expander('Learning coverage'):
                 st.caption('Stage: '+metadata['learning_status']+'. This describes data coverage, not validated accuracy.')
-                st.write(metadata.get('context_counts',{}))
+                labels={'full_body':'Full body','half_body':'Half body',
+                        'close_portrait':'Close portrait','object':'Objects','unknown':'Other / unclassified'}
+                counts=metadata.get('context_counts',{})
+                for kind,label in labels.items():
+                    st.caption(f'{label}: {counts.get(kind,0)} choices')
     progress_text=(f'{decisive} / 6 choices · automatically saved' if decisive<6 else
                    f'{decisive} choices · taste up to date' if readiness['label']=='Ready' else
                    f'{decisive} choices saved · style update pending')
